@@ -69,6 +69,8 @@ export function pitchAlertBody(p: StoredPitch): string {
     "",
     `Why them: ${p.whyMe}`,
     "",
+    `Newsletter: ${d.newsletter === true ? "ticked the box to subscribe" : "did not subscribe"}`,
+    "",
     "(This is a new PITCH, not a comment.) Read and sort it at kakrat.com/admin/pitches",
   ].join("\n");
 }
@@ -99,6 +101,7 @@ export function pitchSheetFields(p: StoredPitch): Record<string, string> {
     articleRead: str(d.articleTitle ?? d.articleUrl),
     articleThoughts: str(d.articleThoughts),
     aiUse: str(d.aiUse),
+    newsletter: d.newsletter === true ? "yes" : "no",
   };
 }
 
@@ -268,6 +271,11 @@ export function validatePitch(p: Record<string, unknown>): { ok: true; pitch: Re
   const aiUse = clean(p.aiUse, 40);
   if (!oneOf(AI_USE, aiUse)) return f("aiUse", "Please tell us how you'll use AI tools.");
   details.aiUse = aiUse;
+
+  // Optional, unticked by default. Only a literal `true` counts as consent.
+  // The browser does the Buttondown sign-up itself (double opt-in); this just
+  // records the choice so it shows in /admin/pitches and the Pitches tab.
+  details.newsletter = p.subscribe === true;
 
   const declarations = Array.isArray(p.declarations) ? p.declarations : [];
   if (!DECLARATIONS.every((d) => declarations.includes(d)))

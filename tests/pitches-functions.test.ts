@@ -174,6 +174,31 @@ describe("pitches API", () => {
     expect(row.has("email")).toBe(false);
   });
 
+  it("records the newsletter box only when it is ticked (true), and never subscribes from the server", async () => {
+    const calls: { url: string; body: string }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      calls.push({ url, body: String(init.body) });
+      return new Response("ok");
+    });
+    env.COMMENTS_WEBHOOK_TOKEN = "tok";
+    await onRequestPost({ request: post(validPitch({ subscribe: true })), env } as never);
+    await onRequestPost({ request: post(validPitch({ subscribe: "yes", title: "Second pitch here" }), "5.6.7.8"), env } as never);
+    await onRequestPost({ request: post(validPitch({ title: "Third pitch here" }), "9.9.9.9"), env } as never);
+
+    const rows = calls.map((c) => new URLSearchParams(c.body)).filter((x) => x.get("type") === "pitch");
+    expect(rows.map((r) => r.get("newsletter"))).toEqual(["yes", "no", "no"]);
+    // The server only talks to the Apps Script; Buttondown sign-up happens in the browser.
+    expect(calls.every((c) => c.url.startsWith("https://script.google.com/"))).toBe(true);
+
+    const list = await (await adminGet({ request: admin("GET", "?status=new"), env } as never)).json();
+    const byTitle = Object.fromEntries(list.pitches.map((p: { title: string; details: { newsletter: boolean } }) => [p.title, p.details.newsletter]));
+    expect(byTitle).toEqual({
+      "Why lab mice keep lying to us": true,
+      "Second pitch here": false,
+      "Third pitch here": false,
+    });
+  });
+
   it("sends no alert without the token", async () => {
     let called = false;
     vi.stubGlobal("fetch", async () => {

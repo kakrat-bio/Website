@@ -64,6 +64,11 @@ function commentAlert_(p) {
   const body = String(p.body || '').slice(0, 3000);
   const kind = p.isReply === 'true' ? 'reply' : 'comment';
   const url = 'https://kakrat.com/articles/' + encodeURIComponent(slug);
+  // Pitch alerts reuse this branch (slug "NEW PITCH: ..."); they have their own tab.
+  // A sheet problem must never stop the alert email.
+  if (slug.indexOf('NEW PITCH:') !== 0) {
+    try { commentRow_(slug, name, kind, body); } catch (err) { console.error(err); }
+  }
   MailApp.sendEmail({
     to: owner_(),
     subject: 'New ' + kind + ' on Kakrat: ' + slug,
@@ -72,6 +77,27 @@ function commentAlert_(p) {
       '<p>It is waiting for your approval: <a href="https://kakrat.com/admin/comments">kakrat.com/admin/comments</a></p>',
   });
   return ContentService.createTextOutput('ok');
+}
+
+// ---- Comments -> "Comments" tab (a log; approving still happens at /admin/comments) ----
+function commentRow_(slug, name, kind, body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = SpreadsheetApp.openById(SHEET_ID);
+    let sh = ss.getSheetByName('Comments');
+    if (!sh) {
+      sh = ss.insertSheet('Comments', ss.getSheets().length);
+      sh.getRange(1, 1, 1, 5)
+        .setValues([['Date (IST)', 'Article', 'Name', 'Comment or reply', 'Text']])
+        .setFontWeight('bold');
+      sh.setFrozenRows(1);
+    }
+    const date = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm');
+    sh.appendRow([date, safe_(slug), safe_(name), kind, safe_(body)]);
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // ---- Pitches from kakrat.com/write-for-us and /student-corner -> "Pitches" tab ----
@@ -83,7 +109,7 @@ const PITCH_COLUMNS = [
   ['Role / course', 'roleOrCourse'], ['Institution / experience', 'institutionOrExperience'],
   ['Student proof', 'studentProof'], ['Writing samples', 'samples'], ['Profiles', 'profiles'],
   ['Follows Kakrat on', 'followsOn'], ['Handle', 'handle'], ['Kakrat article read', 'articleRead'],
-  ['Thoughts on it', 'articleThoughts'], ['AI use', 'aiUse'], ['Status', null],
+  ['Thoughts on it', 'articleThoughts'], ['AI use', 'aiUse'], ['Newsletter', 'newsletter'], ['Status', null],
 ];
 
 function pitchRow_(p) {

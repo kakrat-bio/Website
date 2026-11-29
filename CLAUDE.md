@@ -85,6 +85,9 @@ MDX content, no database/backend/auth. Read this before extending it.
     Analytics, which Cloudflare injects automatically at the edge.
   - `form-action` allows `https://buttondown.com` for the newsletter
     sign-up form (`NewsletterSignup`), which posts straight to Buttondown.
+    `connect-src` also allows it, for the pitch form's optional "Also
+    subscribe me" box, which posts to the same endpoint with `fetch`
+    (`mode: "no-cors"`) after the pitch has been accepted.
   - `https://script.google.com` (connect-src) lets `SignupForm` send a
     copy of each sign-up (first name, email, page) to the "Kakrat
     subscribers" Google Sheet via an Apps Script web app
