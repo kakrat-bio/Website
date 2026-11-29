@@ -2,13 +2,35 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { TRACKS as RULE_TRACKS, RULES, payLine } from "@/lib/contributors/rules";
+import { NEWSLETTER_FORM_ACTION, SIGNUP_SHEET_URL } from "@/lib/seo/constants";
 
 /**
  * The pitch form on /write-for-us and /student-corner. Posts JSON to the
  * Cloudflare Pages Function at /api/pitches, which stores it for review at
  * /admin/pitches. The checks here mirror functions/api/pitches/index.ts;
  * the server's checks are the ones that count.
+ *
+ * Newsletter: an optional, unticked box. Only if the writer ticks it, and only
+ * after the pitch is accepted by the server, the browser signs them up with
+ * Buttondown (which sends its own confirmation email, so it stays double
+ * opt-in) and copies the sign-up to the "Kakrat subscribers" Sheet, the same
+ * two places SignupForm uses. Applicants are never subscribed otherwise.
  */
+function subscribeToNewsletter(email: string, firstName: string) {
+  try {
+    const body = new URLSearchParams({ email, first_name: firstName, embed: "1" });
+    // no-cors: Buttondown's embed endpoint is a plain form POST; we don't need its reply.
+    void fetch(NEWSLETTER_FORM_ACTION, { method: "POST", mode: "no-cors", body }).catch(() => {});
+    if (SIGNUP_SHEET_URL) {
+      navigator.sendBeacon(
+        SIGNUP_SHEET_URL,
+        new URLSearchParams({ email, name: firstName, page: `${window.location.pathname} (pitch form)` }),
+      );
+    }
+  } catch {
+    // Never let the newsletter step spoil a pitch that has already arrived.
+  }
+}
 
 type Track = "guest" | "student";
 
@@ -89,6 +111,7 @@ export function PitchForm({ defaultTrack }: { defaultTrack?: Track }) {
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [declarations, setDeclarations] = useState<string[]>([]);
   const [age18, setAge18] = useState(false);
+  const [subscribe, setSubscribe] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -149,13 +172,14 @@ export function PitchForm({ defaultTrack }: { defaultTrack?: Track }) {
       const res = await fetch("/api/pitches", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...v, track, platforms, declarations, age18, website }),
+        body: JSON.stringify({ ...v, track, platforms, declarations, age18, subscribe, website }),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; field?: string };
       if (!res.ok || !data.ok) {
         if (data.field) setErrors({ [data.field]: data.error ?? "Please check this answer." });
         throw new Error(data.error || "Something went wrong. Please try again.");
       }
+      if (subscribe && !website) subscribeToNewsletter(val("email").trim(), val("name").trim().split(/\s+/)[0] ?? "");
       setSent(true);
       document.getElementById("pitch")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
@@ -177,6 +201,12 @@ export function PitchForm({ defaultTrack }: { defaultTrack?: Track }) {
           <a className="underline underline-offset-2" href="https://www.linkedin.com/company/kakrat">LinkedIn</a>, where
           we share monthly themes and open calls first.
         </p>
+        {subscribe && (
+          <p className="mt-2">
+            You also asked for the newsletter: look out for an email from Buttondown and click the link in it to
+            confirm.
+          </p>
+        )}
       </div>
     );
   }
@@ -376,6 +406,24 @@ export function PitchForm({ defaultTrack }: { defaultTrack?: Track }) {
           </span>
         </label>
         {errors.declarations && <p className="mt-1 text-xs text-accent">{errors.declarations}</p>}
+      </div>
+
+      <div id="pitch-subscribe" className="text-sm text-ink">
+        <label className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            className="mt-1 shrink-0 self-start"
+            checked={subscribe}
+            onChange={(e) => setSubscribe(e.target.checked)}
+          />
+          <span>
+            Also subscribe me to the Kakrat newsletter (optional).
+            <span className="mt-0.5 block text-xs text-ink-muted">
+              One short email when a new piece is published. You&apos;ll get an email to confirm, and you can
+              unsubscribe anytime. It makes no difference to how we read your pitch.
+            </span>
+          </span>
+        </label>
       </div>
 
       {formError && (

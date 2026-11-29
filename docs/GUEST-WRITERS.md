@@ -38,6 +38,10 @@ live in the owner's Claude Project notes.
   confirm they are 18+ and give college and course; proof of enrolment is
   optional.
   There is a honeypot field and a limit of 3 pitches per hour per address.
+- Below the confirmations is an optional, unticked "Also subscribe me to the
+  Kakrat newsletter" box. Ticking it signs the writer up with Buttondown (they
+  confirm by email) and shows "Ticked the newsletter box: Yes" in
+  /admin/pitches. Never add applicants to the newsletter without it.
 - Each new pitch emails kakratkosh@gmail.com through the Apps Script's existing
   comment-alert branch (subject "New comment on Kakrat: NEW PITCH: <title>").
   It needs the Cloudflare secret `COMMENTS_WEBHOOK_TOKEN`, which is already set.

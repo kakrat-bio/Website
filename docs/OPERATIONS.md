@@ -51,6 +51,11 @@ saleskoshkey@gmail.com is a different (KoshKey) account; don't use it for Kakrat
      and includes people who never confirmed. Sent by `navigator.sendBeacon`
      to the Apps Script web app (`SIGNUP_SHEET_URL` in
      `src/lib/seo/constants.ts`); duplicates are skipped.
+- The pitch form has its own **optional, unticked** "Also subscribe me" box.
+  Only when a writer ticks it does their browser post to the same two places
+  (Buttondown, so they still confirm by email, and the Sign-ups tab, page
+  shown as "/write-for-us (pitch form)"). Applicants are never added to the
+  list otherwise: a pitch is not consent to the newsletter.
 - Buttondown is on the **free plan** (up to 100 subscribers). Its new-subscriber
   email notification is on. Subscriber names are only in the Sheet (Buttondown
   metadata is a paid feature).
@@ -68,15 +73,26 @@ editor, save, then Deploy → Manage deployments → edit → **New version** �
 Deploy (keeps the same URL). Each new Google permission needs the owner to
 click Allow himself.
 
-It does three things:
+It does these things:
 
 1. **`doPost` sign-ups** → appends to the Sheet.
 2. **`doPost` with `type=comment`** → emails a new-comment alert to
    kakratkosh@gmail.com. Only acts if `token` matches `COMMENT_TOKEN`, which
-   must equal the Cloudflare secret `COMMENTS_WEBHOOK_TOKEN`.
+   must equal the Cloudflare secret `COMMENTS_WEBHOOK_TOKEN`. It also logs
+   each comment or reply (date, article, name, text) to a **Comments** tab in
+   the same spreadsheet, made on first use. Pitch alerts, which reuse this
+   branch with a slug starting "NEW PITCH:", are not logged there.
+   The log is a copy: approving still happens at `/admin/comments`.
+4. **`doPost` with `type=pitch`** → a row in the **Pitches** tab (see below).
 3. **`checkNewArticles`** (hourly time trigger, made by `setupReminders`) →
    reads `https://kakrat.com/rss.xml` and emails a "send the newsletter"
    reminder, with a ready-to-paste draft, once per new article.
+
+As of 29 Nov 2026 the spreadsheet had only the Sign-ups tab, so the deployed
+script was older than `Code.gs` here (no `pitchRow_`). Pitches and comments
+reach the Sheet only once the current `Code.gs` is pasted in (keep the real
+`COMMENT_TOKEN` line) and deployed as a **New version**. Pitches sent before
+that are only in D1 (`/admin/pitches`).
 
 All alerts go to **kakratkosh@gmail.com**.
 
@@ -104,7 +120,8 @@ All alerts go to **kakratkosh@gmail.com**.
   Apps Script's `pitchRow_` adds a row to a **Pitches** tab in the "Kakrat
   subscribers" spreadsheet (created on first use, after the Sign-ups tab). The
   applicant's address travels as `applicantEmail`, never `email`, so a script
-  without the pitch branch ignores it instead of filing a sign-up.
+  without the pitch branch ignores it instead of filing a sign-up. A
+  **Newsletter** column says whether the writer ticked the optional box.
 
 ## Google Search Console
 

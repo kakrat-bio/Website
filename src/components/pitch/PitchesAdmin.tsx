@@ -48,10 +48,12 @@ const DETAIL_LABEL: Record<string, string> = {
   articleTitle: "Kakrat article read",
   articleThoughts: "Thoughts on it",
   aiUse: "AI use",
+  newsletter: "Ticked the newsletter box",
 };
 
 function DetailValue({ value }: { value: unknown }) {
-  const text = Array.isArray(value) ? value.join(", ") : String(value ?? "");
+  const text =
+    typeof value === "boolean" ? (value ? "Yes" : "No") : Array.isArray(value) ? value.join(", ") : String(value ?? "");
   if (/^https?:\/\/\S+$/.test(text)) {
     return (
       <a href={text} target="_blank" rel="noopener noreferrer" className="break-all text-accent hover:underline">
