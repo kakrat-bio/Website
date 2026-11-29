@@ -172,6 +172,28 @@ describe("pitches API", () => {
     expect(row.get("articleRead")).toBe("Antibiotics: A Love Story With a Bad Ending");
     // Never an `email` field: an older Apps Script would file it as a newsletter sign-up.
     expect(row.has("email")).toBe(false);
+    // The row carries the pitch's id so /admin/pitches can update its Status later.
+    expect(row.get("id")).toBe("1");
+  });
+
+  it("updates the sheet's Status when a pitch is shortlisted, declined, reset or deleted", async () => {
+    await onRequestPost({ request: post(validPitch()), env } as never);
+    const sent: URLSearchParams[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      expect(url.startsWith("https://script.google.com/")).toBe(true);
+      sent.push(new URLSearchParams(String(init.body)));
+      return new Response("ok");
+    });
+    env.COMMENTS_WEBHOOK_TOKEN = "tok";
+    for (const action of ["shortlist", "decline", "reset", "delete"]) {
+      await adminPost({ request: admin("POST", "", { id: 1, action }), env } as never);
+    }
+    expect(sent.map((x) => [x.get("type"), x.get("kind"), x.get("ids"), x.get("status")])).toEqual([
+      ["status", "pitch", "1", "shortlisted"],
+      ["status", "pitch", "1", "declined"],
+      ["status", "pitch", "1", "new"],
+      ["status", "pitch", "1", "deleted"],
+    ]);
   });
 
   it("records the newsletter box only when it is ticked (true), and never subscribes from the server", async () => {

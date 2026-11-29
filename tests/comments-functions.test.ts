@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { onRequestGet, onRequestPost } from "../functions/api/comments/index";
 // node:sqlite (Node 22+) has no types in @types/node 20, so load it untyped.
@@ -153,5 +153,60 @@ describe("moderation API", () => {
     await adminPost({ request: admin("POST", "", { id: 1, action: "reject" }), env } as never);
     const list = await (await onRequestGet({ request: new Request("https://kakrat.com/api/comments?slug=real-article"), env } as never)).json();
     expect(list.comments).toEqual([]);
+  });
+});
+
+describe("Google Sheet sync", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function capture() {
+    const sent: URLSearchParams[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      expect(url.startsWith("https://script.google.com/")).toBe(true);
+      sent.push(new URLSearchParams(String(init.body)));
+      return new Response("ok");
+    });
+    env.COMMENTS_WEBHOOK_TOKEN = "tok";
+    return sent;
+  }
+
+  it("sends the new comment's id, email and pending status", async () => {
+    const sent = capture();
+    await onRequestPost({ request: post({ slug: "real-article", name: "Asha", email: "A@X.com", body: "Nice" }), env } as never);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].get("type")).toBe("comment");
+    expect(sent[0].get("id")).toBe("1");
+    expect(sent[0].get("email")).toBe("a@x.com");
+    expect(sent[0].get("status")).toBe("pending");
+  });
+
+  it("updates the sheet's status on approve, reject (with replies) and delete", async () => {
+    await onRequestPost({ request: post({ slug: "real-article", name: "A", body: "top" }), env } as never);
+    await adminPost({ request: admin("POST", "", { id: 1, action: "approve" }), env } as never);
+    await onRequestPost({ request: post({ slug: "real-article", name: "B", body: "reply", parentId: 1 }, "5.5.5.5"), env } as never);
+
+    const sent = capture();
+    await adminPost({ request: admin("POST", "", { id: 2, action: "approve" }), env } as never);
+    await adminPost({ request: admin("POST", "", { id: 1, action: "reject" }), env } as never);
+    await adminPost({ request: admin("POST", "", { id: 1, action: "delete" }), env } as never);
+
+    expect(sent.map((x) => [x.get("type"), x.get("kind"), x.get("ids"), x.get("status"), x.get("token")])).toEqual([
+      ["status", "comment", "2", "approved", "tok"],
+      ["status", "comment", "1,2", "rejected", "tok"],
+      ["status", "comment", "1,2", "deleted", "tok"],
+    ]);
+  });
+
+  it("sends nothing to the sheet without the token", async () => {
+    let called = false;
+    vi.stubGlobal("fetch", async () => {
+      called = true;
+      return new Response("ok");
+    });
+    await onRequestPost({ request: post({ slug: "real-article", name: "A", body: "top" }), env } as never);
+    await adminPost({ request: admin("POST", "", { id: 1, action: "approve" }), env } as never);
+    expect(called).toBe(false);
   });
 });

@@ -35,6 +35,7 @@ function doPost(e) {
   const p = (e && e.parameter) || {};
   if (p.type === 'comment') return commentAlert_(p);
   if (p.type === 'pitch') return pitchRow_(p);
+  if (p.type === 'status') return statusUpdate_(p);
   const email = String(p.email || '').trim().toLowerCase();
   if (p.website || email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return ContentService.createTextOutput('ignored');
@@ -67,7 +68,7 @@ function commentAlert_(p) {
   // Pitch alerts reuse this branch (slug "NEW PITCH: ..."); they have their own tab.
   // A sheet problem must never stop the alert email.
   if (slug.indexOf('NEW PITCH:') !== 0) {
-    try { commentRow_(slug, name, kind, body); } catch (err) { console.error(err); }
+    try { commentRow_(p, slug, name, kind, body); } catch (err) { console.error(err); }
   }
   MailApp.sendEmail({
     to: owner_(),
@@ -80,24 +81,64 @@ function commentAlert_(p) {
 }
 
 // ---- Comments -> "Comments" tab (a log; approving still happens at /admin/comments) ----
-function commentRow_(slug, name, kind, body) {
+// New columns go at the end so older rows stay lined up.
+const COMMENT_COLUMNS = ['Date (IST)', 'Article', 'Name', 'Comment or reply', 'Text', 'Comment ID', 'Email', 'Status'];
+
+// Makes the tab if needed and fills in any missing header cells (older tabs had fewer columns).
+function tab_(ss, name, headers) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name, ss.getSheets().length); // keep Sign-ups as the first tab
+    sh.setFrozenRows(1);
+  }
+  const range = sh.getRange(1, 1, 1, headers.length);
+  const current = range.getValues()[0];
+  if (current.join('\u0001') !== headers.join('\u0001')) {
+    range.setValues([headers.map(function (h, i) { return current[i] || h; })]).setFontWeight('bold');
+  }
+  return sh;
+}
+
+function commentRow_(p, slug, name, kind, body) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const ss = SpreadsheetApp.openById(SHEET_ID);
-    let sh = ss.getSheetByName('Comments');
-    if (!sh) {
-      sh = ss.insertSheet('Comments', ss.getSheets().length);
-      sh.getRange(1, 1, 1, 5)
-        .setValues([['Date (IST)', 'Article', 'Name', 'Comment or reply', 'Text']])
-        .setFontWeight('bold');
-      sh.setFrozenRows(1);
-    }
+    const sh = tab_(SpreadsheetApp.openById(SHEET_ID), 'Comments', COMMENT_COLUMNS);
     const date = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm');
-    sh.appendRow([date, safe_(slug), safe_(name), kind, safe_(body)]);
+    sh.appendRow([date, safe_(slug), safe_(name), kind, safe_(body),
+      String(p.id || ''), safe_(String(p.email || '').slice(0, 200)), String(p.status || 'pending')]);
   } finally {
     lock.releaseLock();
   }
+}
+
+// ---- Status changes from /admin/comments and /admin/pitches -> that row's Status cell ----
+// p.kind is 'comment' or 'pitch'; p.ids is a comma-separated list; p.status is the new status.
+function statusUpdate_(p) {
+  if (p.token !== COMMENT_TOKEN) return ContentService.createTextOutput('ignored');
+  const tab = p.kind === 'pitch' ? ['Pitches', 'Pitch ID'] : p.kind === 'comment' ? ['Comments', 'Comment ID'] : null;
+  const status = String(p.status || '').slice(0, 20);
+  if (!tab || !/^[a-z]+$/.test(status)) return ContentService.createTextOutput('ignored');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(tab[0]);
+    if (!sh) return ContentService.createTextOutput('no tab');
+    const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    const idCol = headers.indexOf(tab[1]) + 1;
+    const statusCol = headers.indexOf('Status') + 1;
+    if (!idCol || !statusCol || sh.getLastRow() < 2) return ContentService.createTextOutput('no rows');
+    const idRange = sh.getRange(2, idCol, sh.getLastRow() - 1, 1);
+    String(p.ids || '').split(',').forEach(function (id) {
+      id = id.trim();
+      if (!/^\d+$/.test(id)) return;
+      const cell = idRange.createTextFinder(id).matchEntireCell(true).findNext();
+      if (cell) sh.getRange(cell.getRow(), statusCol).setValue(status);
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  return ContentService.createTextOutput('ok');
 }
 
 // ---- Pitches from kakrat.com/write-for-us and /student-corner -> "Pitches" tab ----
@@ -110,6 +151,7 @@ const PITCH_COLUMNS = [
   ['Student proof', 'studentProof'], ['Writing samples', 'samples'], ['Profiles', 'profiles'],
   ['Follows Kakrat on', 'followsOn'], ['Handle', 'handle'], ['Kakrat article read', 'articleRead'],
   ['Thoughts on it', 'articleThoughts'], ['AI use', 'aiUse'], ['Newsletter', 'newsletter'], ['Status', null],
+  ['Pitch ID', 'id'],
 ];
 
 function pitchRow_(p) {
@@ -117,19 +159,11 @@ function pitchRow_(p) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const ss = SpreadsheetApp.openById(SHEET_ID);
-    let sh = ss.getSheetByName('Pitches');
-    if (!sh) {
-      sh = ss.insertSheet('Pitches', ss.getSheets().length); // keep Sign-ups as the first tab
-      sh.getRange(1, 1, 1, PITCH_COLUMNS.length)
-        .setValues([PITCH_COLUMNS.map(function (c) { return c[0]; })])
-        .setFontWeight('bold');
-      sh.setFrozenRows(1);
-    }
+    const sh = tab_(SpreadsheetApp.openById(SHEET_ID), 'Pitches', PITCH_COLUMNS.map(function (c) { return c[0]; }));
     const date = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm');
     sh.appendRow(PITCH_COLUMNS.map(function (c, i) {
       if (i === 0) return date;
-      if (!c[1]) return 'new';
+      if (!c[1]) return 'new'; // Status; /admin/pitches updates it later via statusUpdate_
       return safe_(String(p[c[1]] || '').slice(0, 3000));
     }));
   } finally {

@@ -79,7 +79,7 @@ export function pitchAlertBody(p: StoredPitch): string {
 // Sheet (Apps Script branch type=pitch). The applicant's address is sent as
 // `applicantEmail`, never `email`: an Apps Script that predates the pitch
 // branch would otherwise read the POST as a newsletter sign-up.
-export function pitchSheetFields(p: StoredPitch): Record<string, string> {
+export function pitchSheetFields(p: StoredPitch & { id?: number }): Record<string, string> {
   const d = p.details;
   const str = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v));
   return {
@@ -102,10 +102,12 @@ export function pitchSheetFields(p: StoredPitch): Record<string, string> {
     articleThoughts: str(d.articleThoughts),
     aiUse: str(d.aiUse),
     newsletter: d.newsletter === true ? "yes" : "no",
+    // Lets ./admin.ts find this row later and update its Status.
+    id: p.id ? String(p.id) : "",
   };
 }
 
-async function savePitchToSheet(env: Env, p: StoredPitch): Promise<void> {
+async function savePitchToSheet(env: Env, p: StoredPitch & { id?: number }): Promise<void> {
   if (!env.COMMENTS_WEBHOOK_TOKEN) return;
   try {
     const res = await fetch(env.COMMENTS_WEBHOOK_URL || DEFAULT_WEBHOOK_URL, {
@@ -321,7 +323,7 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
       return json({ ok: false, error: "You've sent several pitches in the last hour. Please try again later." }, 429);
   }
 
-  await db
+  const inserted = await db
     .prepare(
       `INSERT INTO pitches (track, name, byline, email, section, title, outline, why_me, details, ip_hash)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -329,7 +331,8 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
     .bind(p.track, p.name, p.byline, p.email, p.section, p.title, p.outline, p.whyMe, JSON.stringify(p.details), ipHash)
     .run();
 
-  const alert = Promise.all([notifyPitch(env, p), savePitchToSheet(env, p)]);
+  const id = Number(inserted?.meta?.last_row_id ?? 0);
+  const alert = Promise.all([notifyPitch(env, p), savePitchToSheet(env, { ...p, id })]);
   if (waitUntil) waitUntil(alert);
   else await alert;
 

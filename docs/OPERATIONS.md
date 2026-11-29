@@ -79,11 +79,18 @@ It does these things:
 2. **`doPost` with `type=comment`** → emails a new-comment alert to
    kakratkosh@gmail.com. Only acts if `token` matches `COMMENT_TOKEN`, which
    must equal the Cloudflare secret `COMMENTS_WEBHOOK_TOKEN`. It also logs
-   each comment or reply (date, article, name, text) to a **Comments** tab in
-   the same spreadsheet, made on first use. Pitch alerts, which reuse this
-   branch with a slug starting "NEW PITCH:", are not logged there.
-   The log is a copy: approving still happens at `/admin/comments`.
+   each comment or reply (date, article, name, text, comment ID, email,
+   status) to a **Comments** tab in the same spreadsheet, made on first use.
+   Pitch alerts, which reuse this branch with a slug starting "NEW PITCH:",
+   are not logged there. The log is a copy: approving still happens at
+   `/admin/comments`.
 4. **`doPost` with `type=pitch`** → a row in the **Pitches** tab (see below).
+5. **`doPost` with `type=status`** (same token; `kind` = `comment` or
+   `pitch`, `ids`, `status`) → `statusUpdate_` finds each row by its
+   **Comment ID** / **Pitch ID** column and rewrites its **Status** cell.
+   Sent by `/api/comments/admin` (approved, rejected, deleted; a reject or
+   delete includes the replies) and `/api/pitches/admin` (shortlisted,
+   declined, new, deleted). Rows without an ID are never touched.
 3. **`checkNewArticles`** (hourly time trigger, made by `setupReminders`) →
    reads `https://kakrat.com/rss.xml` and emails a "send the newsletter"
    reminder, with a ready-to-paste draft, once per new article.
@@ -121,7 +128,8 @@ All alerts go to **kakratkosh@gmail.com**.
   subscribers" spreadsheet (created on first use, after the Sign-ups tab). The
   applicant's address travels as `applicantEmail`, never `email`, so a script
   without the pitch branch ignores it instead of filing a sign-up. A
-  **Newsletter** column says whether the writer ticked the optional box.
+  **Newsletter** column says whether the writer ticked the optional box, and
+  the last column, **Pitch ID**, lets `/admin/pitches` keep **Status** current.
 
 ## Hearts (likes)
 

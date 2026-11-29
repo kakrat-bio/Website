@@ -2,6 +2,7 @@
 //
 //   GET  /api/comments/admin?status=pending|approved|rejected  → comments incl. email
 //   POST /api/comments/admin  { id, action: "approve" | "reject" | "delete" }
+//                             (also updates the comment's Status in the Google Sheet)
 //
 // Authenticated with `Authorization: Bearer <secret>`, where the secret is
 // COMMENTS_ADMIN_SECRET if set, otherwise the existing PUBLISH_SECRET.
@@ -18,9 +19,41 @@ type Env = {
   COMMENTS_DB?: D1Like;
   COMMENTS_ADMIN_SECRET?: string;
   PUBLISH_SECRET?: string;
+  COMMENTS_WEBHOOK_TOKEN?: string;
+  COMMENTS_WEBHOOK_URL?: string;
 };
 
-type PagesContext = { request: Request; env: Env };
+type PagesContext = { request: Request; env: Env; waitUntil?: (promise: Promise<unknown>) => void };
+
+// Same Apps Script as ./index.ts: keeps the Status column of the sheet's "Comments" tab current.
+const DEFAULT_WEBHOOK_URL =
+  "https://script.google.com/macros/s/AKfycbybscPtWujVIva3bs5W5eymVH9Zb9OHlD_GGi-4HnpIbELacgqiph5JSmvQZ00i4XVP/exec";
+
+async function syncSheetStatus(env: Env, ids: number[], status: string): Promise<void> {
+  if (!env.COMMENTS_WEBHOOK_TOKEN || ids.length === 0) return;
+  try {
+    const res = await fetch(env.COMMENTS_WEBHOOK_URL || DEFAULT_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        type: "status",
+        token: env.COMMENTS_WEBHOOK_TOKEN,
+        kind: "comment",
+        ids: ids.join(","),
+        status,
+      }).toString(),
+      redirect: "manual",
+    });
+    if (res.status >= 400) console.error(JSON.stringify({ message: "comment status sync failed", status: res.status }));
+  } catch (error) {
+    console.error(JSON.stringify({ message: "comment status sync error", error: String(error) }));
+  }
+}
+
+async function replyIds(db: D1Like, id: number): Promise<number[]> {
+  const { results } = await db.prepare(`SELECT id FROM comments WHERE parent_id = ?`).bind(id).all<{ id: number }>();
+  return results.map((r) => Number(r.id));
+}
 
 const STATUSES = ["pending", "approved", "rejected"] as const;
 type Status = (typeof STATUSES)[number];
@@ -69,7 +102,7 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
   return json({ ok: true, comments: results });
 }
 
-export async function onRequestPost({ request, env }: PagesContext): Promise<Response> {
+export async function onRequestPost({ request, env, waitUntil }: PagesContext): Promise<Response> {
   const denied = authorize(request, env);
   if (denied) return denied;
 
@@ -84,7 +117,13 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
   if (!Number.isInteger(id) || id <= 0) return json({ ok: false, error: "Invalid comment." }, 400);
 
   const db = env.COMMENTS_DB!;
+  const sync = async (ids: number[], status: string) => {
+    const done = syncSheetStatus(env, ids, status);
+    if (waitUntil) waitUntil(done);
+    else await done;
+  };
   if (action === "approve" || action === "reject") {
+    const replies = action === "reject" ? await replyIds(db, id) : [];
     await db
       .prepare(
         `UPDATE comments SET status = ?, moderated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
@@ -101,11 +140,14 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
         .bind(id)
         .run();
     }
+    await sync([id, ...replies], action === "approve" ? "approved" : "rejected");
     return json({ ok: true });
   }
   if (action === "delete") {
+    const replies = await replyIds(db, id);
     await db.prepare(`DELETE FROM comments WHERE parent_id = ?`).bind(id).run();
     await db.prepare(`DELETE FROM comments WHERE id = ?`).bind(id).run();
+    await sync([id, ...replies], "deleted");
     return json({ ok: true });
   }
   return json({ ok: false, error: "Invalid action." }, 400);

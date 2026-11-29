@@ -89,7 +89,9 @@ async function articleExists(env: Env, origin: string, slug: string): Promise<bo
   }
 }
 
-async function notifyWebhook(env: Env, comment: { slug: string; name: string; body: string; isReply: boolean }) {
+type NewComment = { id: number; slug: string; name: string; email: string; body: string; isReply: boolean };
+
+async function notifyWebhook(env: Env, comment: NewComment) {
   try {
     const res = await fetch(env.COMMENTS_WEBHOOK_URL || DEFAULT_WEBHOOK_URL, {
       method: "POST",
@@ -101,6 +103,10 @@ async function notifyWebhook(env: Env, comment: { slug: string; name: string; bo
         name: comment.name,
         body: comment.body,
         isReply: String(comment.isReply),
+        // For the "Comments" tab of the sheet; ./admin.ts updates the status later.
+        id: String(comment.id),
+        email: comment.email,
+        status: "pending",
       }).toString(),
       // Apps Script answers with a redirect after running; no need to follow it.
       redirect: "manual",
@@ -111,7 +117,7 @@ async function notifyWebhook(env: Env, comment: { slug: string; name: string; bo
   }
 }
 
-async function notify(env: Env, comment: { slug: string; name: string; body: string; isReply: boolean }, origin: string) {
+async function notify(env: Env, comment: NewComment, origin: string) {
   if (env.COMMENTS_WEBHOOK_TOKEN) return notifyWebhook(env, comment);
   if (!env.RESEND_API_KEY || !env.COMMENTS_NOTIFY_EMAIL) return;
   const from = env.COMMENTS_FROM_EMAIL || "Kakrat <comments@kakrat.com>";
@@ -223,7 +229,7 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
       return json({ ok: false, error: "Too many comments in a short time. Please try again later." }, 429);
   }
 
-  await db
+  const inserted = await db
     .prepare(
       `INSERT INTO comments (slug, parent_id, name, email, body, status, ip_hash)
        VALUES (?, ?, ?, ?, ?, 'pending', ?)`,
@@ -231,7 +237,8 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
     .bind(slug, parentId, name, email || null, body, ipHash)
     .run();
 
-  const mail = notify(env, { slug, name, body, isReply: parentId !== null }, origin);
+  const id = Number(inserted?.meta?.last_row_id ?? 0);
+  const mail = notify(env, { id, slug, name, email, body, isReply: parentId !== null }, origin);
   if (waitUntil) waitUntil(mail);
   else await mail;
 

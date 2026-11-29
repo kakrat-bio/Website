@@ -2,6 +2,7 @@
 //
 //   GET  /api/pitches/admin?status=new|shortlisted|declined  → pitches
 //   POST /api/pitches/admin  { id, action: "shortlist" | "decline" | "reset" | "delete" }
+//                            (also updates the pitch's Status in the Google Sheet)
 //
 // Same password as /admin/comments: `Authorization: Bearer <secret>`, where
 // the secret is COMMENTS_ADMIN_SECRET if set, otherwise PUBLISH_SECRET.
@@ -13,9 +14,36 @@ type Env = {
   COMMENTS_DB?: D1Like;
   COMMENTS_ADMIN_SECRET?: string;
   PUBLISH_SECRET?: string;
+  COMMENTS_WEBHOOK_TOKEN?: string;
+  COMMENTS_WEBHOOK_URL?: string;
 };
 
-type PagesContext = { request: Request; env: Env };
+type PagesContext = { request: Request; env: Env; waitUntil?: (promise: Promise<unknown>) => void };
+
+// Same Apps Script as ./index.ts: keeps the Status column of the sheet's "Pitches" tab current.
+const DEFAULT_WEBHOOK_URL =
+  "https://script.google.com/macros/s/AKfycbybscPtWujVIva3bs5W5eymVH9Zb9OHlD_GGi-4HnpIbELacgqiph5JSmvQZ00i4XVP/exec";
+
+async function syncSheetStatus(env: Env, id: number, status: string): Promise<void> {
+  if (!env.COMMENTS_WEBHOOK_TOKEN) return;
+  try {
+    const res = await fetch(env.COMMENTS_WEBHOOK_URL || DEFAULT_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        type: "status",
+        token: env.COMMENTS_WEBHOOK_TOKEN,
+        kind: "pitch",
+        ids: String(id),
+        status,
+      }).toString(),
+      redirect: "manual",
+    });
+    if (res.status >= 400) console.error(JSON.stringify({ message: "pitch status sync failed", status: res.status }));
+  } catch (error) {
+    console.error(JSON.stringify({ message: "pitch status sync error", error: String(error) }));
+  }
+}
 
 const STATUSES = ["new", "shortlisted", "declined"] as const;
 type Status = (typeof STATUSES)[number];
@@ -75,7 +103,7 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
   return json({ ok: true, pitches });
 }
 
-export async function onRequestPost({ request, env }: PagesContext): Promise<Response> {
+export async function onRequestPost({ request, env, waitUntil }: PagesContext): Promise<Response> {
   const denied = authorize(request, env);
   if (denied) return denied;
 
@@ -91,15 +119,22 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
 
   const db = env.COMMENTS_DB!;
   await ensurePitchesTable(db);
+  const sync = async (status: string) => {
+    const done = syncSheetStatus(env, id, status);
+    if (waitUntil) waitUntil(done);
+    else await done;
+  };
   if (action in ACTIONS) {
     await db
       .prepare(`UPDATE pitches SET status = ?, reviewed_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`)
       .bind(ACTIONS[action], id)
       .run();
+    await sync(ACTIONS[action]);
     return json({ ok: true });
   }
   if (action === "delete") {
     await db.prepare(`DELETE FROM pitches WHERE id = ?`).bind(id).run();
+    await sync("deleted");
     return json({ ok: true });
   }
   return json({ ok: false, error: "Invalid action." }, 400);
