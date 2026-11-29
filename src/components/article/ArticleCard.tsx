@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LikeButton } from "./LikeButton";
 import { ResponsiveImage } from "@/components/media/ResponsiveImage";
 import type { Article } from "@/types/content";
 import { TOPIC_META } from "@/lib/content/topics";
@@ -25,11 +26,10 @@ export function ArticleCard({
   const compact = size === "compact";
 
   return (
-    <article className="group">
-      <Link
-        href={`/articles/${article.slug}`}
-        className={compact ? "block md:flex md:items-start md:gap-5" : "block"}
-      >
+    // The title link is stretched over the whole card (after:absolute inset-0),
+    // so the card stays clickable while the heart can be its own button.
+    <article className="group relative">
+      <div className={compact ? "block md:flex md:items-start md:gap-5" : "block"}>
         <div
           className={`relative overflow-hidden rounded-sm bg-line ${
             size === "large"
@@ -52,17 +52,24 @@ export function ArticleCard({
           <p className="text-xs font-medium uppercase tracking-wide text-accent">
             {topic?.label}
           </p>
-          <h3
-            className={`mt-2 font-display text-ink group-hover:underline ${
-              size === "large"
-                ? "text-3xl leading-tight md:text-4xl"
-                : compact
-                  ? "text-xl leading-snug md:text-lg"
-                  : "text-xl leading-snug"
-            }`}
-          >
-            {article.title}
-          </h3>
+          <div className="mt-2 flex items-start justify-between gap-3">
+            <h3
+              className={`font-display text-ink group-hover:underline ${
+                size === "large"
+                  ? "text-3xl leading-tight md:text-4xl"
+                  : compact
+                    ? "text-xl leading-snug md:text-lg"
+                    : "text-xl leading-snug"
+              }`}
+            >
+              <Link href={`/articles/${article.slug}`} className="after:absolute after:inset-0">
+                {article.title}
+              </Link>
+            </h3>
+            <div className={size === "large" ? "mt-1 md:mt-2" : "mt-1"}>
+              <LikeButton slug={article.slug} />
+            </div>
+          </div>
           <p
             className={`mt-2 line-clamp-2 text-sm text-ink-muted ${compact ? "md:hidden lg:line-clamp-2" : ""}`}
           >
@@ -76,7 +83,7 @@ export function ArticleCard({
             {article.readingTimeMinutes} min read
           </p>
         </div>
-      </Link>
+      </div>
     </article>
   );
 }

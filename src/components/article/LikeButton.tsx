@@ -1,0 +1,106 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+// One request per page for every article's count, shared by all hearts on it.
+let countsPromise: Promise<Record<string, number>> | null = null;
+function loadCounts(): Promise<Record<string, number>> {
+  if (!countsPromise) {
+    countsPromise = fetch("/api/likes")
+      .then((res) => (res.ok ? res.json() : { counts: {} }))
+      .then((data: { counts?: Record<string, number> }) => data.counts ?? {})
+      .catch(() => ({}));
+  }
+  return countsPromise;
+}
+
+const STORAGE_KEY = "kakrat-liked";
+function readLiked(): string[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+function rememberLiked(slug: string) {
+  try {
+    const liked = readLiked();
+    if (!liked.includes(slug)) localStorage.setItem(STORAGE_KEY, JSON.stringify([...liked, slug]));
+  } catch {
+    /* storage unavailable: the heart still counts once on this page */
+  }
+}
+
+function formatCount(n: number): string {
+  if (n >= 10000) return `${Math.round(n / 1000)}k`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  return String(n);
+}
+
+export function LikeButton({ slug, size = "default" }: { slug: string; size?: "default" | "large" }) {
+  const [count, setCount] = useState<number | null>(null);
+  const [liked, setLiked] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    loadCounts().then((counts) => {
+      if (!alive) return;
+      setLiked(readLiked().includes(slug));
+      setCount(counts[slug] ?? 0);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [slug]);
+
+  async function like(event: React.MouseEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (liked) return;
+    setLiked(true);
+    setCount((c) => (c ?? 0) + 1);
+    rememberLiked(slug);
+    try {
+      const res = await fetch("/api/likes", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slug }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; count?: number };
+      if (data.ok && typeof data.count === "number") setCount(data.count);
+    } catch {
+      /* keep the optimistic count */
+    }
+  }
+
+  const large = size === "large";
+  const icon = large ? "h-6 w-6" : "h-4 w-4";
+
+  return (
+    <button
+      type="button"
+      onClick={like}
+      aria-pressed={liked}
+      aria-label={liked ? "You liked this article" : "Like this article"}
+      title={liked ? "Liked" : "Like"}
+      className={`relative z-10 inline-flex shrink-0 items-center gap-1 rounded-full font-sans tabular-nums transition-colors ${
+        large ? "px-2 py-1 text-base" : "px-1 py-0.5 text-xs"
+      } ${liked ? "text-red-600" : "text-ink-muted hover:text-red-600"}`}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className={`${icon} transition-transform ${liked ? "scale-110" : ""}`}
+        fill={liked ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+      </svg>
+      <span className={count === null ? "invisible" : ""}>{formatCount(count ?? 0)}</span>
+    </button>
+  );
+}

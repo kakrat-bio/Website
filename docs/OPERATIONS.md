@@ -123,6 +123,20 @@ All alerts go to **kakratkosh@gmail.com**.
   without the pitch branch ignores it instead of filing a sign-up. A
   **Newsletter** column says whether the writer ticked the optional box.
 
+## Hearts (likes)
+
+- A heart with a count sits next to every article title (article page and
+  every article card). Code: `functions/api/likes` (GET all counts, POST one
+  heart) and `src/components/article/LikeButton.tsx`.
+- Stored in the D1 database `COMMENTS_DB` (`kakrat-comments`), tables `likes`
+  and `like_events` (made on first use; schema in `migrations/likes`).
+- Shown count = `seed + clicks`. `seed` is a one-off starting number set by
+  the owner at launch (29 Nov 2026): about one heart per six article page
+  views in Cloudflare Web Analytics up to that day. `clicks` are real clicks,
+  so `SELECT slug, seed, clicks FROM likes` always separates the two.
+- A reader's browser remembers their heart, so it counts once per article;
+  the server also caps hearts per IP address per hour.
+
 ## Google Search Console
 
 - URL-prefix property `https://kakrat.com/` under kakratkosh (verified via the
