@@ -4,6 +4,8 @@
 //     Twitter/X, Facebook, LinkedIn and Slack don't render SVG og:images)
 //   - public/logo.png (512x512, the Organization logo in JSON-LD)
 //   - public/brand/kakrat-mark-64.png (header mark, 32px shown at 2x)
+//   - public/icons/icon-{192,512}.png and maskable-512.png (web app manifest,
+//     what Android/Chrome use for the installed-app icon and install prompt)
 //   - src/app/icon.png, src/app/apple-icon.png, src/app/favicon.ico (picked up
 //     automatically by Next's file-based metadata)
 // Re-run after changing a master or the design below:
@@ -85,6 +87,21 @@ async function main() {
   // itself, so it gets the ringless, full-bleed version.
   await sharp(SQUARE).resize(180, 180).png({ palette: true, quality: 90 }).toFile(path.join(APP, "apple-icon.png"));
   console.log("Wrote src/app/apple-icon.png");
+
+  // Web app manifest icons (src/app/manifest.ts). "any" icons keep the ringed
+  // mark; the maskable one puts the full-bleed crow inside Android's 80% safe
+  // zone on a paper background, so launchers can crop it to any shape.
+  fs.mkdirSync(path.join(PUBLIC, "icons"), { recursive: true });
+  for (const size of [192, 512]) {
+    await sharp(MARK).resize(size, size).png({ palette: true, quality: 90 }).toFile(path.join(PUBLIC, "icons", `icon-${size}.png`));
+    console.log(`Wrote public/icons/icon-${size}.png`);
+  }
+  const inner = await sharp(SQUARE).resize(410, 410).png().toBuffer();
+  await sharp({ create: { width: 512, height: 512, channels: 4, background: "#fbf6ee" } }) // matches the square master's paper
+    .composite([{ input: inner, left: 51, top: 51 }])
+    .png({ palette: true, quality: 90 })
+    .toFile(path.join(PUBLIC, "icons", "maskable-512.png"));
+  console.log("Wrote public/icons/maskable-512.png");
 
   const sizes = [16, 32, 48];
   const pngs = await Promise.all(sizes.map(async (size) => ({ size, data: await resizedMark(size) })));

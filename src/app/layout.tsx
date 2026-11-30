@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
@@ -40,6 +40,15 @@ export const metadata: Metadata = {
   },
 };
 
+// Colours the browser bar (and the installed app's title bar) to match the
+// site's light/dark paper. Keep in step with --color-paper in globals.css.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbfaf8" },
+    { media: "(prefers-color-scheme: dark)", color: "#121213" },
+  ],
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${fraunces.variable} ${inter.variable}`} suppressHydrationWarning>
@@ -67,6 +76,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Header />
         <main id="main-content">{children}</main>
         <Footer />
+        {/* Service worker: offline reading + Chrome's "Install app" prompt (see public/sw.js, src/app/manifest.ts). */}
+        <Script src="/sw-register.js" strategy="afterInteractive" />
       </body>
     </html>
   );
