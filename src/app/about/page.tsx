@@ -55,15 +55,21 @@ export default function AboutPage() {
 
         <h2>What this is</h2>
         <p>
-          There’s no big staff or editorial board here, at least not yet. If
-          you’d like to write a piece as a guest, see{" "}
-          <Link href="/write-for-us">how to pitch</Link>. Pieces go up
+          Kakrat is run by a small team of nerds who read research papers for
+          fun and then argue about them. There’s no big newsroom or editorial
+          board, at least not yet. If you’d like to write a piece as a guest,
+          see <Link href="/write-for-us">how to pitch</Link>. Pieces go up
           when they’re finished, which is sometimes twice in a month and
           sometimes not for a season. So there’s no schedule, yet.
         </p>
         <p>
+          We’re working towards meeting the standards that let every article
+          carry its own permanent identifier, such as a DOI, so that pieces
+          here can be properly cited in papers, theses and other writing.
+        </p>
+        <p>
           The writing falls into three areas. Science and technology, mostly
-          biology, because that’s what I trained in. Business and innovation,
+          biology, because that’s where our training is. Business and innovation,
           mostly what happens when research tries to become a company. Culture and
           ideas, which covers language, memory, family, and the occasional short
           story.
@@ -82,7 +88,7 @@ export default function AboutPage() {
           in the same paragraph?
         </p>
         <p>
-          I also think being funny about a serious subject is a way of taking it
+          We also think being funny about a serious subject is a way of taking it
           seriously rather than a way of dodging it.
         </p>
 
@@ -91,7 +97,7 @@ export default function AboutPage() {
           Anything that makes factual claims ends with a{" "}
           <strong>Sources &amp; notes</strong> block. It lists what the piece
           leans on and, where it matters, marks which parts are checked fact and
-          which are my own commentary. Essays and stories don’t carry one. A
+          which are our own commentary. Essays and stories don’t carry one. A
           meditation on crows doesn’t need a bibliography.
         </p>
         <p>
@@ -134,7 +140,7 @@ export default function AboutPage() {
         <p>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Corrections,
           arguments, and tips are all welcome. Corrections especially. If
-          something here is wrong, I’d rather hear it from you than leave it
+          something here is wrong, we’d rather hear it from you than leave it
           standing.
         </p>
       </div>
