@@ -63,11 +63,6 @@ export default function AboutPage() {
           sometimes not for a season. So there’s no schedule, yet.
         </p>
         <p>
-          We’re working towards meeting the standards that let every article
-          carry its own permanent identifier, such as a DOI, so that pieces
-          here can be properly cited in papers, theses and other writing.
-        </p>
-        <p>
           The writing falls into three areas. Science and technology, mostly
           biology, because that’s where our training is. Business and innovation,
           mostly what happens when research tries to become a company. Culture and
