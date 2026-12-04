@@ -1,0 +1,96 @@
+---
+title: "Who Left the Three Toes in the Stone?"
+slug: "who-left-the-three-toes-in-the-stone"
+description: "Footprints in Lesotho look as if a bird walked there 60 million years before the oldest bird bones. A computer compared them with nearly 2,000 others. Here is what it found."
+publishedAt: "2026-12-04"
+authors: ["marcello-pichini"]
+topic: "science-technology"
+tags: ["dinosaurs", "fossils", "palaeontology", "birds", "machine-learning"]
+coverImage: "2026/who-left-the-three-toes-in-the-stone/cover"
+coverImageAlt: "Illustration of slender, wide-spread three-toed footprints set in a rock surface at sunset, with a faint two-legged creature in the haze behind them; it could be a bird or a small dinosaur"
+draft: false
+references:
+  - title: "The oldest fossil bird-like footprints from the upper Triassic of southern Africa"
+    url: "https://doi.org/10.1371/journal.pone.0293021"
+    publisher: "PLOS One (Abrahams and Bordy, 2023)"
+    note: "The Maphutseng footprints, their age, their two shapes, and the field evidence on wet ground. Figure 5A is reproduced here under CC BY 4.0."
+  - title: "Identifying variation in dinosaur footprints and classifying problematic specimens via unbiased unsupervised machine learning"
+    url: "https://doi.org/10.1073/pnas.2527222122"
+    publisher: "PNAS (Hartmann, Blakesley, dePolo and Brusatte, 2026)"
+    note: "The computer comparison of 1,974 footprint silhouettes, the eight features, the disputed bird-like tracks, and the possible explanations. Figure 2A is reproduced in part under CC BY 4.0."
+  - title: "DinoTracker"
+    url: "https://github.com/gregh83/DinoTracker"
+    publisher: "GitHub (Gregor Hartmann)"
+    note: "The researchers' app for comparing a footprint outline with the collection."
+  - title: "Dinosaur footprints from the Thaiat ridge and their palaeoenvironmental background, Jaisalmer Basin, Rajastan, India"
+    url: "https://vjs.pgi.gov.pl/article/view/26624"
+    publisher: "Volumina Jurassica (Pieńkowski and colleagues)"
+    note: "The two theropod footprints near Jaisalmer, Rajasthan."
+sourceNote: "Every figure and claim about the footprints and the computer study comes from the papers listed here. The explanatory illustrations were made with AI for Kakrat and are labelled as such; they are simplified and not to scale."
+---
+
+Look at the next crow that lands on your balcony. Look at its feet: three thin toes pointing forward, one pointing back. You are looking at a dinosaur. Not a cousin of one. A dinosaur.
+
+Birds are the one branch of the dinosaur family that survived the asteroid strike 66 million years ago. Every pigeon, sparrow and chicken is a dinosaur. Which makes Sunday's chicken curry, strictly speaking, a dinosaur curry.
+
+So scientists care a great deal about when the first birds appeared. Their oldest bones are about 150 million years old. But in Lesotho, a small country in southern Africa, there are footprints that look as if a bird walked across mud at least 210 million years ago.<sup><a href="#ref-1">1</a></sup> That is about 60 million years too early, roughly the time that separates the last T. rex from you.
+
+![Timeline: a small early dinosaur at 230 million years ago; a rock with bird-like three-toed footprints at 210 million years ago; a fossil skeleton of an early bird at 150 million years ago; a tiny asteroid streaking towards an ocean-covered Earth at 66 million years ago; and a crow on an Indian balcony today. The stretch between 210 and 150 million years ago is marked "The 60-million-year gap".](2026/who-left-the-three-toes-in-the-stone/timeline)
+
+<p className="-mt-4 mb-8 text-sm italic text-ink-muted">Birds are living dinosaurs. Their oldest bones are about 150 million years old, but bird-like footprints in Lesotho are at least 210 million years old. Not to scale. Illustration made with AI for Kakrat.</p>
+
+There are only two ways to explain it. Either birds are far older than their bones suggest, or some other dinosaur had feet so like a bird's that its prints fool the experts. Jurassic Park gave its dinosaurs bones, blood and DNA. Real palaeontologists often get a footprint and nothing else. This is a whodunit with footprints and no body.
+
+## Reading a footprint
+
+Most of what we know about dinosaurs comes from bones, and bones are rare. A dead animal has to be buried quickly, before scavengers and weather get to it. Footprints are far more common. An animal has one skeleton but leaves thousands of prints in its life, and each print records a real moment: this animal stood here, on this ground, walking this way. The study of fossil tracks has its own name, ichnology.
+
+![Four panels. 1: a small two-legged dinosaur walks across wet mud at a lake edge, leaving a three-toed print. 2: the sun dries the mud and the print hardens among cracks. 3: a cut-away view shows layers of sand and silt burying the print. 4: millions of years later, a geologist kneels in the rain and brushes a three-toed print exposed in rock.](2026/who-left-the-three-toes-in-the-stone/how-a-footprint-fossilises)
+
+<p className="-mt-4 mb-8 text-sm italic text-ink-muted">Most footprints vanish in the next rain. A few dry out, get buried, turn to rock, and are uncovered millions of years later. Illustration made with AI for Kakrat.</p>
+
+The catch is that a footprint does not come with a name tag. To guess who made it, experts read its shape: how many toes, how long and how thick they are, where the heel sits, and how widely the toes fan out. Keep that last clue in mind.
+
+![Two three-toed footprints side by side in sandstone. The left one has thick toes in a narrow fan, the right one thin toes in a wide fan. An orange arc on each marks the angle between the outer toes. Labels: "Narrow fan" and "Wide fan".](2026/who-left-the-three-toes-in-the-stone/toe-spread)
+
+<p className="-mt-4 mb-8 text-sm italic text-ink-muted">The angle between the outer toes is one of the easiest clues to see. Simplified; real prints vary. Illustration made with AI for Kakrat.</p>
+
+And here is the point of this piece: a footprint can tell you how a foot met the ground, but on its own it cannot tell you whose foot it was.
+
+## The print from Lesotho
+
+At Maphutseng, in Lesotho, a small fossil footprint has three slender toes that fan out across the rock. It is wider than it is long. It was described in 2023 by Miengah Abrahams and Emese Bordy of the University of Cape Town, who found two kinds of three-toed prints on the same rock surface. One kind looks like it belongs to an ordinary small dinosaur. The other looks startlingly like a bird's.<sup><a href="#ref-1">1</a></sup>
+
+![Two fossil footprints, each shown as a photograph and as a colour depth map. Left: a stouter print with a narrower toe spread, labelled Morphotype I. Right: a slender, wide-fanned print labelled Morphotype II, from Maphutseng.](2026/who-left-the-three-toes-in-the-stone/maphutseng-prints)
+
+<p className="-mt-4 mb-8 text-sm italic text-ink-muted">Left pair: a stouter, narrower print (Morphotype I). Right pair: the slender, wide-fanned, bird-like print from Maphutseng (Morphotype II). Each is shown as a photograph and as a colour depth map; the black bars are 2 cm. Source: Abrahams and Bordy (2023), <a href="https://doi.org/10.1371/journal.pone.0293021.g005">PLOS One, Figure 5A</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+
+Try this. It takes ten seconds and no PhD. Find the three forward-pointing toes in the two prints above. Look at the angle between the outermost toes before you look at how long the toes are. In the bird-like example, the outside toes point further away from each other, leaving a broader fan. The other print has stouter toes and a smaller spread. You can see that difference without a ruler. Now look at the prints again and ask what would happen to your comparison if the end of one toe were missing. On a clear print, you can follow each toe from base to tip. With a damaged edge, you have to guess where the tip was.
+
+## Enter the computer
+
+Toe spread was one of the details that turned up when Gregor Hartmann and colleagues trained a computer model to compare footprints. The starting collection held 1,974 footprint images, including prints from living birds. To train the model, the team gave it filled silhouettes to squeeze into a handful of numbers and then redraw from those numbers alone, rather like describing a shape over the phone and asking a friend to sketch it. It saw black shapes on white backgrounds. The animal names stayed out of training. From the patterns it learned, the researchers interpreted eight ways the outlines varied. Some are easy to spot by eye once you know to look, such as how far apart the toes point and where the heel sits.<sup><a href="#ref-2">2</a></sup>
+
+<div className="mx-auto max-w-[560px]">
+
+![A grid of footprint silhouettes in eight rows, labelled ground contact, digit spread, digit attachment, heel load, digit/heel emphasis, loading position, heel position and L/R-load. In each row the silhouette changes gradually from left to right in that one feature.](2026/who-left-the-three-toes-in-the-stone/eight-features)
+
+</div>
+
+<p className="-mt-4 mb-8 text-sm italic text-ink-muted">What the computer learned to notice. Each row changes one feature and holds the rest fixed. The second row, toe spread, is the clue from the drawing above. Source: Hartmann and colleagues (2026), <a href="https://doi.org/10.1073/pnas.2527222122">PNAS, Figure 2A</a>, cropped, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+
+The team then brought the published identifications back in. With those labels, the researchers could see where tracks attributed to birds lay in relation to tracks of other dinosaurs. They could also ask where the seven disputed bird-like prints fit. Most fell among fossil and modern bird tracks. That included the oldest of the disputed prints in their analysis, from the Late Triassic of southern Africa. The result backed up a resemblance researchers had already noticed by eye. In other words, the computer agreed with the people. That is reassuring. It is not the same as being right.<sup><a href="#ref-2">2</a></sup>
+
+The researchers also released [DinoTracker](https://github.com/gregh83/DinoTracker), which lets you sketch or import a silhouette and see which prints in the collection are closest to it.<sup><a href="#ref-3">3</a></sup> Try comparing your own sketch with those neighbours. Start with the spread of the outside toes, then move your eye back to the heel. Two prints that look alike at first glance may have quite different heels. The computer weighs all eight features at once, including ones your eye would skip.
+
+## So who made it?
+
+How could a print end up looking so much like a bird's? One possibility raised by Hartmann and colleagues is an early bird whose bones have yet to turn up. A small dinosaur that was not a bird could also have had similar feet or walked in a way that left a similar print. Then there is the ground itself. In wet sediment, a toe that sinks in can leave a narrower impression than the foot would suggest. The authors raise that as a possible mechanism.<sup><a href="#ref-2">2</a></sup> At Maphutseng, Abrahams and Bordy found no evidence of water-saturated sediment at the northern end of the surface where the bird-like tracks are most common.<sup><a href="#ref-1">1</a></sup> That site evidence is one reason to keep the wet-ground explanation tentative. The computer saw a flat outline. It never saw how deep the toes went, or how wet the mud was.
+
+That is the honest shape of AI in science right now. A model like this is very good at saying "these shapes belong together". It cannot say why, and it cannot see what was never in its input. The why still needs someone who has knelt on the rock.
+
+## Closer to home
+
+You do not need a flight to Lesotho to meet a three-toed print. Jaisalmer will do. At the Thaiat ridge near Jaisalmer, Rajasthan, researchers described two three-toed footprints from the Early Jurassic. They attributed both to theropods, the dinosaur group that includes birds and their extinct relatives. The larger print survives as a sandstone cast. Recent erosion wore away the softer material above and around it, exposing its shape. You can see why the team examined the rock as well as the shape of the print. A drawing preserves the outline and leaves out the rock that tells you how it came to look that way.<sup><a href="#ref-4">4</a></sup>
+
+Back at Maphutseng, the wide fan of toes still makes a good reason to put bird tracks beside the fossil for comparison. Hartmann and colleagues say skeletal fossils will be needed to resolve the question about the trackmakers. A skeleton preserved in its own tracks would make the connection directly. That is palaeontology's version of finding the burglar asleep at the scene, and it almost never happens. Until then, the little print is evidence that a slender, wide-spread foot shape, or something that left much the same impression, was already there in the Late Triassic.<sup><a href="#ref-2">2</a></sup> The stone tells us how a foot met the mud. Whose foot it was, the rock is still keeping to itself.
