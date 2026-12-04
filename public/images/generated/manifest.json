@@ -415,6 +415,138 @@
     ],
     "fallback": "/images/generated/2026/the-unread-diary/cover/fallback.jpg"
   },
+  "2026/who-left-the-three-toes-in-the-stone/cover": {
+    "key": "2026/who-left-the-three-toes-in-the-stone/cover",
+    "width": 1672,
+    "height": 941,
+    "variants": [
+      {
+        "width": 480,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/cover/480.webp"
+      },
+      {
+        "width": 768,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/cover/768.webp"
+      },
+      {
+        "width": 1200,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/cover/1200.webp"
+      },
+      {
+        "width": 1600,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/cover/1600.webp"
+      }
+    ],
+    "fallback": "/images/generated/2026/who-left-the-three-toes-in-the-stone/cover/fallback.jpg"
+  },
+  "2026/who-left-the-three-toes-in-the-stone/eight-features": {
+    "key": "2026/who-left-the-three-toes-in-the-stone/eight-features",
+    "width": 700,
+    "height": 462,
+    "variants": [
+      {
+        "width": 480,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/eight-features/480.webp"
+      }
+    ],
+    "fallback": "/images/generated/2026/who-left-the-three-toes-in-the-stone/eight-features/fallback.jpg"
+  },
+  "2026/who-left-the-three-toes-in-the-stone/how-a-footprint-fossilises": {
+    "key": "2026/who-left-the-three-toes-in-the-stone/how-a-footprint-fossilises",
+    "width": 1672,
+    "height": 941,
+    "variants": [
+      {
+        "width": 480,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/how-a-footprint-fossilises/480.webp"
+      },
+      {
+        "width": 768,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/how-a-footprint-fossilises/768.webp"
+      },
+      {
+        "width": 1200,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/how-a-footprint-fossilises/1200.webp"
+      },
+      {
+        "width": 1600,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/how-a-footprint-fossilises/1600.webp"
+      }
+    ],
+    "fallback": "/images/generated/2026/who-left-the-three-toes-in-the-stone/how-a-footprint-fossilises/fallback.jpg"
+  },
+  "2026/who-left-the-three-toes-in-the-stone/maphutseng-prints": {
+    "key": "2026/who-left-the-three-toes-in-the-stone/maphutseng-prints",
+    "width": 1949,
+    "height": 660,
+    "variants": [
+      {
+        "width": 480,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/maphutseng-prints/480.webp"
+      },
+      {
+        "width": 768,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/maphutseng-prints/768.webp"
+      },
+      {
+        "width": 1200,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/maphutseng-prints/1200.webp"
+      },
+      {
+        "width": 1600,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/maphutseng-prints/1600.webp"
+      }
+    ],
+    "fallback": "/images/generated/2026/who-left-the-three-toes-in-the-stone/maphutseng-prints/fallback.jpg"
+  },
+  "2026/who-left-the-three-toes-in-the-stone/timeline": {
+    "key": "2026/who-left-the-three-toes-in-the-stone/timeline",
+    "width": 1672,
+    "height": 941,
+    "variants": [
+      {
+        "width": 480,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/timeline/480.webp"
+      },
+      {
+        "width": 768,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/timeline/768.webp"
+      },
+      {
+        "width": 1200,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/timeline/1200.webp"
+      },
+      {
+        "width": 1600,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/timeline/1600.webp"
+      }
+    ],
+    "fallback": "/images/generated/2026/who-left-the-three-toes-in-the-stone/timeline/fallback.jpg"
+  },
+  "2026/who-left-the-three-toes-in-the-stone/toe-spread": {
+    "key": "2026/who-left-the-three-toes-in-the-stone/toe-spread",
+    "width": 1672,
+    "height": 941,
+    "variants": [
+      {
+        "width": 480,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/toe-spread/480.webp"
+      },
+      {
+        "width": 768,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/toe-spread/768.webp"
+      },
+      {
+        "width": 1200,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/toe-spread/1200.webp"
+      },
+      {
+        "width": 1600,
+        "path": "/images/generated/2026/who-left-the-three-toes-in-the-stone/toe-spread/1600.webp"
+      }
+    ],
+    "fallback": "/images/generated/2026/who-left-the-three-toes-in-the-stone/toe-spread/fallback.jpg"
+  },
   "site/about-crow": {
     "key": "site/about-crow",
     "width": 2400,
