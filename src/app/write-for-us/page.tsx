@@ -62,7 +62,7 @@ export default function WriteForUsPage() {
           </li>
           <li>
             <strong>Every published piece by a writer based in India is paid,</strong>{" "}
-            at the fixed rates below. {RULES.feesDiscussed}
+            at the rates below. {RULES.feesDiscussed}
           </li>
           <li>
             <strong>Students are very welcome.</strong>{" "}
@@ -108,8 +108,7 @@ export default function WriteForUsPage() {
           </tbody>
         </table>
         <p>
-          We confirm your track and the amount in writing when we accept your
-          pitch. PhD scholars can choose either track.
+          {RULES.offerSet} PhD scholars can choose either track.
         </p>
         <p>
           {RULES.outsideIndia} {RULES.paidSlots} We&apos;ll tell you when an
@@ -236,7 +235,8 @@ export default function WriteForUsPage() {
         <ul>
           <li>
             {words(TRACKS.guest)} ({words(TRACKS.student)} for Student
-            Corner). Shorter is welcome if the idea is complete.
+            Corner). Shorter is welcome if the idea is complete, and our editors
+            may agree a different length with you.
           </li>
           <li>
             A title of up to 12 words and a one-sentence standfirst that says
@@ -322,8 +322,8 @@ export default function WriteForUsPage() {
               <td>Honorarium</td>
               <td>
                 {TRACKS.guest.label}s: {payLine(TRACKS.guest)}.{" "}
-                {TRACKS.student.label}s: {payLine(TRACKS.student)}. The amount
-                is confirmed in writing when we accept your pitch. Paid within{" "}
+                {TRACKS.student.label}s: {payLine(TRACKS.student)}.{" "}
+                {RULES.offerSetShort} Paid within{" "}
                 {RULES.paidWithinDays} days of publication,{" "}
                 {RULES.paymentCondition}. Payment is only for writers based in{" "}
                 {RULES.paidCountry}; {RULES.outsideIndia.charAt(0).toLowerCase() + RULES.outsideIndia.slice(1)}
