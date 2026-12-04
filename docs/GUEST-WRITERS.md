@@ -97,6 +97,11 @@ file that describe it, then open a PR.
   say they are free to decline.
 - Payment is sent within 15 days of publication, once the writer has shared
   the piece and tagged @kakratian.
+- Certificates of publication are verifiable: each has an ID and a QR code
+  that opens kakrat.com/verify/<ID>. How to issue one:
+  `content/certificates/README.md`. The site promises them to student writers;
+  from 4 Dec 2026 the owner also gives them to every published guest writer,
+  as most are young (not yet a public promise).
 - T-shirts are no longer promised on the site (owner still deciding, 22 Nov
   2026). They may be sent occasionally as a surprise thank-you.
 - School students are not accepted (under-18s would need parental consent).
