@@ -62,6 +62,9 @@ file that describe it, then open a PR.
 
 ### Change log (newest first)
 
+- 2026-12-04: Rates and word counts are a guide. Editors set each piece's
+  length and honorarium at selection (experience, topic, quality, reader
+  demand) and confirm it in writing; the writer may decline the offer.
 - 2026-11-23: Writers based outside India get a byline and author box, no
   payment. Rule book created; all pages read from it.
 - 2026-11-22: Two paid tracks: guest writers ₹1,000 or ₹2,000, student writers
@@ -84,8 +87,14 @@ file that describe it, then open a PR.
 - PhD scholars may choose either track.
 - Payment is only for writers based in India. Writers elsewhere are welcome
   with a byline and author box, no payment (decided 23 Nov 2026).
-- The amount (₹1,000 or ₹2,000 for guests) is decided at acceptance and
-  confirmed in writing. Fees aren't discussed before acceptance.
+- The published rates and word counts are a guide, not a fixed entitlement
+  (from 4 Dec 2026). When a pitch is selected, the editors set the length and
+  honorarium, weighing the writer's experience together with the topic, the
+  quality of the pitch and draft, and reader demand that month. The offer is
+  confirmed in writing, and the writer is free to decline it. Fees aren't
+  discussed before acceptance. If a writer questions the amount, explain this
+  politely, point to the "Two ways to write for us" note on /write-for-us, and
+  say they are free to decline.
 - Payment is sent within 15 days of publication, once the writer has shared
   the piece and tagged @kakratian.
 - T-shirts are no longer promised on the site (owner still deciding, 22 Nov
