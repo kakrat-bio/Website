@@ -51,7 +51,7 @@ const TRACKS: { value: Track; label: string; note: string }[] = (["guest", "stud
 const DECLARATIONS: { value: string; label: string }[] = [
   { value: "original", label: "It's my own work and not published anywhere else." },
   { value: "not-a-job", label: "It's a pitch for an article, not a job application." },
-  { value: "honorarium", label: `Payment is at the fixed rate for my track, only for writers based in ${RULES.paidCountry}, sent after publication once I share the piece, and paid slots each month are limited.` },
+  { value: "honorarium", label: `The editors set the final length and payment for my piece when they select it, and I may decline the offer. Payment is only for writers based in ${RULES.paidCountry}, sent after publication once I share the piece, and paid slots each month are limited.` },
   { value: "share", label: "If it's published, I'll share it and tag @kakratian." },
   { value: "read-terms", label: "I've read the guidelines and terms." },
 ];
@@ -249,7 +249,7 @@ export function PitchForm({ defaultTrack }: { defaultTrack?: Track }) {
             </label>
           ))}
           <p className="text-xs text-ink-muted">
-            PhD scholars can choose either track. We confirm the track and amount when we accept your pitch.
+            PhD scholars can choose either track. We confirm the track, length and amount when we accept your pitch.
           </p>
           {errors.track && <p className="text-xs text-accent">{errors.track}</p>}
         </div>

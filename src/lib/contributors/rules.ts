@@ -10,7 +10,7 @@
  * amount appears anywhere else.
  */
 
-export const RULES_UPDATED = "2026-11-23";
+export const RULES_UPDATED = "2026-12-04";
 
 export type TrackId = "guest" | "student";
 
@@ -56,6 +56,9 @@ export const RULES = {
   paidWithinDays: 15,
   paymentCondition: "once you've shared the piece and tagged @kakratian",
   feesDiscussed: "We aren't able to discuss fees before a pitch is accepted.",
+  /** The rates are a guide: editors set each piece's length and honorarium at selection. */
+  offerSet: "These amounts and word counts are a guide. When we select your pitch, our editors set the length and honorarium for your piece, weighing your experience along with the topic, the quality of your work and what our readers need. We confirm the offer in writing, and you're always free to decline it.",
+  offerSetShort: "These amounts are a guide: our editors set the final amount and length when we accept your pitch, and confirm them in writing. You're free to decline the offer.",
   paidSlots: "We publish a limited number of paid pieces each month. When a month is full, accepted pieces move to the next month.",
   minAge: 18,
   ai: "AI tools only for research or grammar. The ideas, writing and voice must be yours.",
@@ -72,6 +75,7 @@ export const payLine = (t: TrackRule) =>
 
 /** One line per rule decision, newest first. Mirror it in docs/GUEST-WRITERS.md. */
 export const RULE_CHANGES: { date: string; change: string }[] = [
+  { date: "2026-12-04", change: "Rates and word counts are a guide: editors set each piece's length and honorarium at selection (experience, topic, quality, reader demand), and writers may decline the offer." },
   { date: "2026-11-23", change: "Writers based outside India get a byline and author box, no payment. Rule book created; all pages read from it." },
   { date: "2026-11-22", change: "Two paid tracks: guest writers ₹1,000 or ₹2,000, student writers ₹500 plus a certificate. Kakrat Voices and T-shirts dropped." },
   { date: "2026-11-21", change: "Pitch form launched; email pitches no longer reviewed. Profile links, byline and student proof optional." },
