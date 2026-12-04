@@ -102,6 +102,40 @@ def spaced(c, text, font, size, x, y, spacing, colour, align="centre"):
     c.drawText(t)
 
 
+def seal(c, cx, cy, r):
+    """Round editorial seal: two rings, curved legend, crow in the middle."""
+    import math
+    c.saveState()
+    c.setStrokeColor(ACCENT)
+    c.setLineWidth(1.4)
+    c.circle(cx, cy, r, stroke=1, fill=0)
+    c.setLineWidth(0.6)
+    c.circle(cx, cy, r - 5, stroke=1, fill=0)
+    c.circle(cx, cy, r - 19, stroke=1, fill=0)
+    legend = "KAKRAT  ·  EDITORIAL TEAM  ·  "
+    font, size = "Inter-SemiBold", 7.2
+    tr = r - 14.5  # text baseline radius
+    widths = [pdfmetrics.stringWidth(ch, font, size) for ch in legend]
+    track = (2 * math.pi * tr - sum(widths)) / len(legend)
+    word = sum(widths[:6]) + 5 * track  # "KAKRAT", centred at the top
+    angle = math.pi / 2 + (word / 2) / tr  # run clockwise from there
+    c.setFillColor(ACCENT)
+    c.setFont(font, size)
+    for ch, w in zip(legend, widths):
+        half = (w / 2) / tr
+        a = angle - half
+        c.saveState()
+        c.translate(cx + tr * math.cos(a), cy + tr * math.sin(a))
+        c.rotate(math.degrees(a) - 90)
+        c.drawCentredString(0, 0, ch)
+        c.restoreState()
+        angle -= (w + track) / tr
+    mark = ROOT / "scripts" / "brand" / "kakrat-crow-mark.png"
+    m = (r - 21) * 2
+    c.drawImage(str(mark), cx - m / 2, cy - m / 2, m, m, mask="auto")
+    c.restoreState()
+
+
 def make(cert: dict, out_dir: Path) -> Path:
     author = json.loads((ROOT / "content" / "authors" / f"{cert['author']}.json").read_text("utf8"))
     art = frontmatter(cert["article"])
@@ -152,18 +186,19 @@ def make(cert: dict, out_dir: Path) -> Path:
     centred(c, "Thank you for the care, thought and voice you brought to it.",
             "Fraunces-Italic", 12.5, y - 30, INK, W)
 
-    # Signature block, bottom left.
-    sx, sy = 84, 98
-    c.setStrokeColor(INK)
-    c.setLineWidth(0.6)
-    c.line(sx, sy + 22, sx + 190, sy + 22)
-    c.setFont("Fraunces-SemiBold", 13)
-    c.setFillColor(INK)
-    c.drawString(sx, sy + 4, "Kakratian")
+    # Seal and issuer, bottom left. No personal signature: the certificate's
+    # authority is the record at /verify/<ID>, stated in the footer.
+    seal(c, 118, 112, 46)
+    ix = 184
     c.setFont("Inter-Regular", 9.5)
     c.setFillColor(MUTED)
-    c.drawString(sx, sy - 10, "Editor, Kakrat")
-    c.drawString(sx, sy - 24, f"Issued {nice_date(cert['issuedAt'])}")
+    c.drawString(ix, 128, "Issued by the editorial team of")
+    c.setFont("Fraunces-SemiBold", 14)
+    c.setFillColor(INK)
+    c.drawString(ix, 111, "Kakrat")
+    c.setFont("Inter-Regular", 9.5)
+    c.setFillColor(MUTED)
+    c.drawString(ix, 96, f"kakrat.com  ·  {nice_date(cert['issuedAt'])}")
 
     # Verification block, bottom right.
     qs = 82
@@ -184,6 +219,13 @@ def make(cert: dict, out_dir: Path) -> Path:
     c.setFillColor(ACCENT)
     c.drawRightString(tx, qy + 29, f"kakrat.com/verify/{cert['id']}")
     c.linkURL(url, (qx - 220, qy + 24, qx + qs, qy + qs), relative=0)
+
+    c.setFont("Inter-Regular", 8)
+    c.setFillColor(MUTED)
+    c.drawCentredString(
+        W / 2, 46,
+        f"This certificate is valid only if its details match our record at kakrat.com/verify/{cert['id']}.",
+    )
 
     c.showPage()
     c.save()
