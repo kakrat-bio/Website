@@ -1,0 +1,140 @@
+import { createRequire } from "node:module";
+import { describe, expect, it } from "vitest";
+
+import { onRequestGet, onRequestPost, validateCaw } from "../functions/api/caws/index";
+import { onRequestGet as adminGet, onRequestPost as adminPost } from "../functions/api/caws/admin";
+import { onRequestGet as photoGet } from "../functions/api/caws/photo";
+import { ROOKERY } from "../src/lib/contributors/rules";
+// node:sqlite (Node 22+) has no types in @types/node 20, so load it untyped.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as any;
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function fakeD1(db: any) {
+  return {
+    prepare(sql: string) {
+      let params: unknown[] = [];
+      const stmt = {
+        bind(...values: unknown[]) {
+          params = values;
+          return stmt;
+        },
+        async all<T>() {
+          return { results: db.prepare(sql).all(...(params as never[])) as T[] };
+        },
+        async first<T>() {
+          return (db.prepare(sql).get(...(params as never[])) ?? null) as T | null;
+        },
+        async run() {
+          const r = db.prepare(sql).run(...(params as never[]));
+          return { meta: { last_row_id: Number(r.lastInsertRowid), changes: Number(r.changes) } };
+        },
+      };
+      return stmt;
+    },
+  };
+}
+
+const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
+// A 1x1 JPEG.
+const TINY_JPEG =
+  "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=";
+
+function validCaw(overrides: Record<string, unknown> = {}) {
+  return {
+    name: "Asha Rao",
+    email: "asha@example.org",
+    about: "BA Psychology, 2nd year, Pune",
+    body: words(40),
+    profileUrl: "https://www.linkedin.com/in/asha",
+    photo: TINY_JPEG,
+    declarations: ["own-words", "age18", "publish-consent", "unpaid"],
+    ...overrides,
+  };
+}
+
+function setup() {
+  const env = { COMMENTS_DB: fakeD1(new DatabaseSync(":memory:")), PUBLISH_SECRET: "s3cret" };
+  const post = (body: unknown, ip = "1.2.3.4") =>
+    onRequestPost({
+      request: new Request("https://kakrat.com/api/caws", {
+        method: "POST",
+        headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+        body: JSON.stringify(body),
+      }),
+      env,
+    });
+  const admin = (method: "GET" | "POST", query = "", body?: unknown, secret = "s3cret") => {
+    const request = new Request(`https://kakrat.com/api/caws/admin${query}`, {
+      method,
+      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return method === "GET" ? adminGet({ request, env }) : adminPost({ request, env });
+  };
+  const wall = async () =>
+    ((await (await onRequestGet({ request: new Request("https://kakrat.com/api/caws"), env })).json()) as { caws: Record<string, unknown>[] }).caws;
+  return { env, post, admin, wall };
+}
+
+describe("The Rookery (caws)", () => {
+  it("keeps the server's word limits in step with the rule book", () => {
+    expect(validateCaw(validCaw({ body: words(ROOKERY.words.min) })).ok).toBe(true);
+    expect(validateCaw(validCaw({ body: words(ROOKERY.words.max) })).ok).toBe(true);
+    expect(validateCaw(validCaw({ body: words(ROOKERY.words.min - 1) })).ok).toBe(false);
+    expect(validateCaw(validCaw({ body: words(ROOKERY.words.max + 1) })).ok).toBe(false);
+  });
+
+  it("refuses non-https links, odd photos and missing consent", () => {
+    expect(validateCaw(validCaw({ profileUrl: "javascript:alert(1)" })).ok).toBe(false);
+    expect(validateCaw(validCaw({ profileUrl: "http://example.com" })).ok).toBe(false);
+    expect(validateCaw(validCaw({ photo: "data:image/svg+xml;base64,PHN2Zz4=" })).ok).toBe(false);
+    expect(validateCaw(validCaw({ declarations: ["own-words"] })).ok).toBe(false);
+    expect(validateCaw(validCaw({ profileUrl: "", photo: "" })).ok).toBe(true);
+  });
+
+  it("shows nothing until approved, then shows it without the email", async () => {
+    const { post, admin, wall } = setup();
+    expect((await post(validCaw())).status).toBe(200);
+    expect(await wall()).toEqual([]);
+
+    const pending = (await (await admin("GET", "?status=pending")).json()) as { caws: { id: number }[] };
+    expect(pending.caws).toHaveLength(1);
+    const id = pending.caws[0].id;
+    expect((await admin("POST", "", { id, action: "approve" })).status).toBe(200);
+
+    const shown = await wall();
+    expect(shown).toHaveLength(1);
+    expect(shown[0].name).toBe("Asha Rao");
+    expect(shown[0]).not.toHaveProperty("email");
+    expect(shown[0]).not.toHaveProperty("photo");
+    expect(shown[0].has_photo).toBe(1);
+  });
+
+  it("serves a photo only for an approved caw", async () => {
+    const { env, post, admin } = setup();
+    await post(validCaw());
+    const photo = () => photoGet({ request: new Request("https://kakrat.com/api/caws/photo?id=1"), env });
+    expect((await photo()).status).toBe(404);
+    await admin("POST", "", { id: 1, action: "approve" });
+    const res = await photo();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/jpeg");
+  });
+
+  it("lets the editor edit a caw and drop its photo", async () => {
+    const { post, admin, wall } = setup();
+    await post(validCaw());
+    await admin("POST", "", { id: 1, action: "edit", name: "Asha R.", about: "Student, Pune", body: "Trimmed caw.", profileUrl: "", removePhoto: true });
+    await admin("POST", "", { id: 1, action: "approve" });
+    const [c] = await wall();
+    expect(c).toMatchObject({ name: "Asha R.", about: "Student, Pune", body: "Trimmed caw.", profile_url: null, has_photo: 0 });
+  });
+
+  it("allows one caw per email a month, and rejects bad passwords", async () => {
+    const { post, admin } = setup();
+    expect((await post(validCaw())).status).toBe(200);
+    expect((await post(validCaw(), "5.6.7.8")).status).toBe(429);
+    expect((await admin("GET", "?status=pending", undefined, "wrong")).status).toBe(401);
+  });
+});

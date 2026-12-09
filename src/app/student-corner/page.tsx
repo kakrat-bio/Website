@@ -65,7 +65,8 @@ export default function StudentCornerPage() {
           Share your pitch
         </h2>
         <p className="mt-2 text-sm text-ink-muted">
-          About ten minutes. An outline is all we need.
+          About ten minutes. An outline is all we need. Not ready for a full article? Send a short caw to{" "}
+          <Link className="underline underline-offset-2" href="/rookery">The Rookery</Link> instead.
         </p>
         <div className="mt-6">
           <PitchForm defaultTrack="student" />

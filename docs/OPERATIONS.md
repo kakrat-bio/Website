@@ -131,6 +131,22 @@ All alerts go to **kakratkosh@gmail.com**.
   **Newsletter** column says whether the writer ticked the optional box, and
   the last column, **Pitch ID**, lets `/admin/pitches` keep **Status** current.
 
+## The Rookery (caws)
+
+- Form and wall on `/rookery` → Pages Functions `functions/api/caws`
+  (`index.ts`: GET approved caws, POST a new one; `photo.ts`: serves an
+  approved writer's photo; `admin.ts`: moderation) → table `caws` in the D1
+  database `COMMENTS_DB` (created automatically on first use; schema in
+  `migrations/caws/0001_init.sql`). Photos are stored in the row as small JPEG
+  data URLs (under ~100 KB each) and served from our own origin, so the CSP
+  `img-src 'self'` still holds.
+- Moderate at `kakrat.com/admin/caws`, same password as `/admin/comments`.
+- Email alert: each new caw goes to the Apps Script as `type=comment`, so it
+  arrives at kakratkosh@gmail.com as "New comment on Kakrat: NEW CAW for The
+  Rookery". Caws are not copied to the Google Sheet (that would need a new
+  Apps Script branch).
+- Writers' emails are stored in D1 only and never shown publicly.
+
 ## Hearts (likes)
 
 - A heart with a count sits next to every article title (article page and
