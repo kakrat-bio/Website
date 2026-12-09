@@ -10,7 +10,7 @@
  * amount appears anywhere else.
  */
 
-export const RULES_UPDATED = "2026-12-04";
+export const RULES_UPDATED = "2026-12-10";
 
 export type TrackId = "guest" | "student";
 
@@ -66,6 +66,21 @@ export const RULES = {
   replyWithinDays: 14,
 };
 
+/**
+ * The Rookery (/rookery): a free, unpaid wall of short "caws", one sharp
+ * observation each, with the writer's name, an optional photo and one link.
+ * Moderated; not a pitch and not a paid slot. functions/api/caws mirrors these
+ * numbers (it can't import from src/).
+ */
+export const ROOKERY = {
+  label: "The Rookery",
+  words: { min: 20, max: 100 },
+  perMonth: 1,
+  who: "Students aged 18 and over, and anyone else who wants to try writing for Kakrat.",
+  unpaid: "Caws are unpaid. They are not pitches, and a caw doesn't reserve a paid slot.",
+  edits: "We read every caw before it goes up, and we may trim or lightly edit it. We publish a few a week.",
+};
+
 export const words = (t: TrackRule) => `${t.words.min.toLocaleString("en-IN")} to ${t.words.max.toLocaleString("en-IN")} words`;
 
 export const payLine = (t: TrackRule) =>
@@ -75,6 +90,7 @@ export const payLine = (t: TrackRule) =>
 
 /** One line per rule decision, newest first. Mirror it in docs/GUEST-WRITERS.md. */
 export const RULE_CHANGES: { date: string; change: string }[] = [
+  { date: "2026-12-10", change: "The Rookery launched: a free, moderated wall of 20 to 100 word caws (name, optional photo, one link), one per writer a month. Unpaid; not a pitch." },
   { date: "2026-12-04", change: "Rates and word counts are a guide: editors set each piece's length and honorarium at selection (experience, topic, quality, reader demand), and writers may decline the offer." },
   { date: "2026-11-23", change: "Writers based outside India get a byline and author box, no payment. Rule book created; all pages read from it." },
   { date: "2026-11-22", change: "Two paid tracks: guest writers ₹1,000 or ₹2,000, student writers ₹500 plus a certificate. Kakrat Voices and T-shirts dropped." },

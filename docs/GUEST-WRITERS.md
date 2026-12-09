@@ -62,6 +62,10 @@ file that describe it, then open a PR.
 
 ### Change log (newest first)
 
+- 2026-12-10: The Rookery launched (`/rookery`): a free, moderated wall of 20 to
+  100 word caws with the writer's name, one line about them, one link and an
+  optional photo. One per writer a month. Unpaid; not a pitch. Decline emails
+  now invite a caw.
 - 2026-12-04: Rates and word counts are a guide. Editors set each piece's
   length and honorarium at selection (experience, topic, quality, reader
   demand) and confirm it in writing; the writer may decline the offer.
@@ -71,6 +75,30 @@ file that describe it, then open a PR.
   ₹500 plus a certificate. Kakrat Voices and T-shirts dropped.
 - 2026-11-21: Pitch form launched; email pitches no longer reviewed. Profile
   links, byline and student proof optional.
+
+## The Rookery (from 10 Dec 2026)
+
+A free corner for students and new writers, at `kakrat.com/rookery` (footer:
+"The Rookery"; also linked from Student Corner). Each "caw" is one sharp,
+funny or contrarian observation of 20 to 100 words (`ROOKERY` in the rule
+book), shown with the writer's name, a one-line "who you are", one https link
+and an optional photo (cropped to a small square in the browser).
+
+- Unpaid, and not a pitch: a caw doesn't reserve a paid slot. One per email
+  address a month.
+- Moderated at `kakrat.com/admin/caws` (same password as comments): approve,
+  edit (trim, fix, drop the photo), reject, take down or delete. Nothing is
+  public until approved. Aim for a few a week so each one is worth reading.
+- What to approve: a real observation in the writer's own voice. Reject bios,
+  skill lists, slogans, self-promotion, anything political, medical advice,
+  or anything about a named private person.
+- Links are shown with `rel="nofollow ugc"`, so they carry no SEO value;
+  that keeps link-hunters away.
+- Writers tick four boxes: own words (not AI-written), 18 or older, consent to
+  publish name/line/link/photo with light edits, and unpaid. Removal on
+  request by email: take it down at /admin/caws (Delete removes the photo too).
+- Use it as a voice test: a writer whose caw makes you smile is worth
+  inviting to pitch a paid piece.
 
 ## The offer (two tracks, from 22 Nov 2026)
 
@@ -244,6 +272,11 @@ Adapt each one with specific feedback on the outline. Dates in brackets are
 > fit for our readers.]
 >
 > We would be glad to see another idea from you. [Optional: suggest an angle.]
+>
+> In the meantime, you're welcome to send a caw to The Rookery
+> (kakrat.com/rookery): one sharp, funny or contrarian observation in 100 words
+> or fewer, shown with your name and a link. It's unpaid, and it's how we often
+> spot new writers.
 >
 > Best wishes,
 > [Name], Kakrat

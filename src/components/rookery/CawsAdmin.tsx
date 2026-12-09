@@ -1,0 +1,223 @@
+"use client";
+
+import { useCallback, useState } from "react";
+
+/** Moderation for The Rookery at /admin/caws. Talks to /api/caws/admin. */
+
+type Caw = {
+  id: number;
+  name: string;
+  email: string;
+  about: string;
+  body: string;
+  profile_url: string | null;
+  photo: string | null;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+};
+type Status = Caw["status"];
+const TABS: Status[] = ["pending", "approved", "rejected"];
+
+const inputClass = "w-full rounded-sm border border-line bg-paper px-3 py-2 text-sm text-ink";
+
+function wordCount(t: string) {
+  const s = t.trim();
+  return s ? s.split(/\s+/).length : 0;
+}
+
+function CawCard({
+  caw,
+  busy,
+  onAct,
+}: {
+  caw: Caw;
+  busy: boolean;
+  onAct: (action: string, extra?: Record<string, unknown>) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [e, setE] = useState({ name: caw.name, about: caw.about, body: caw.body, profileUrl: caw.profile_url ?? "" });
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const set = (k: keyof typeof e) => (ev: { target: { value: string } }) => setE((s) => ({ ...s, [k]: ev.target.value }));
+  const btn = "rounded-sm border border-line px-3 py-1.5 text-xs text-ink disabled:opacity-50";
+
+  return (
+    <li className="rounded-sm border border-line bg-surface p-4 text-sm">
+      <p className="text-xs text-ink-muted">
+        {new Date(caw.created_at).toLocaleString("en-IN")} ·{" "}
+        <a href={`mailto:${caw.email}`} className="text-accent hover:underline">{caw.email}</a>
+      </p>
+      {editing ? (
+        <div className="mt-3 space-y-3">
+          <input className={inputClass} value={e.name} onChange={set("name")} aria-label="Name" />
+          <input className={inputClass} value={e.about} onChange={set("about")} aria-label="Who they are" />
+          <textarea className={inputClass} rows={6} value={e.body} onChange={set("body")} aria-label="Caw" />
+          <p className="text-right text-xs text-ink-muted">{wordCount(e.body)} words</p>
+          <input className={inputClass} value={e.profileUrl} onChange={set("profileUrl")} aria-label="Link" placeholder="https://" />
+          {caw.photo && (
+            <label className="flex items-center gap-2 text-xs text-ink">
+              <input type="checkbox" checked={removePhoto} onChange={(ev) => setRemovePhoto(ev.target.checked)} />
+              Remove the photo
+            </label>
+          )}
+          <div className="flex gap-3">
+            <button
+              type="button"
+              disabled={busy}
+              className="rounded-sm bg-ink px-3 py-1.5 text-xs font-medium text-paper disabled:opacity-50"
+              onClick={() => {
+                onAct("edit", { ...e, removePhoto });
+                setEditing(false);
+              }}
+            >
+              Save changes
+            </button>
+            <button type="button" className={btn} onClick={() => setEditing(false)}>Cancel</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className="mt-3 whitespace-pre-line break-words text-ink">{caw.body}</p>
+          <p className="mt-1 text-right text-xs text-ink-muted">{wordCount(caw.body)} words</p>
+          <div className="mt-3 flex items-center gap-3">
+            {caw.photo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={caw.photo} alt="" width={48} height={48} className="h-12 w-12 rounded-full object-cover" />
+            )}
+            <div>
+              <p className="font-medium text-ink">{caw.name}</p>
+              <p className="text-ink-muted">{caw.about}</p>
+              {caw.profile_url && (
+                <a href={caw.profile_url} target="_blank" rel="noopener noreferrer" className="break-all text-accent hover:underline">
+                  {caw.profile_url}
+                </a>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+      {!editing && (
+        <div className="mt-4 flex flex-wrap gap-3">
+          {caw.status !== "approved" && (
+            <button type="button" disabled={busy} onClick={() => onAct("approve")} className="rounded-sm bg-ink px-3 py-1.5 text-xs font-medium text-paper disabled:opacity-50">
+              Approve and publish
+            </button>
+          )}
+          <button type="button" disabled={busy} onClick={() => setEditing(true)} className={btn}>Edit</button>
+          {caw.status !== "rejected" && (
+            <button type="button" disabled={busy} onClick={() => onAct("reject")} className={btn}>
+              {caw.status === "approved" ? "Take down" : "Reject"}
+            </button>
+          )}
+          {caw.status !== "pending" && (
+            <button type="button" disabled={busy} onClick={() => onAct("reset")} className={btn}>Move back to pending</button>
+          )}
+          <button type="button" disabled={busy} onClick={() => onAct("delete")} className="px-3 py-1.5 text-xs text-ink-muted hover:text-accent disabled:opacity-50">
+            Delete
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+export function CawsAdmin() {
+  const [secret, setSecret] = useState("");
+  const [unlocked, setUnlocked] = useState(false);
+  const [tab, setTab] = useState<Status>("pending");
+  const [caws, setCaws] = useState<Caw[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback(async (status: Status, key: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/caws/admin?status=${status}`, { headers: { authorization: `Bearer ${key}` }, cache: "no-store" });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; caws?: Caw[] };
+      if (!res.ok || !data.ok) throw new Error(data.error || "Could not load caws.");
+      setCaws(data.caws ?? []);
+      setUnlocked(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load caws.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  async function act(id: number, action: string, extra: Record<string, unknown> = {}) {
+    if (action === "delete" && !window.confirm("Delete this caw permanently?")) return;
+    setBusy(id);
+    setError(null);
+    try {
+      const res = await fetch("/api/caws/admin", {
+        method: "POST",
+        headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+        body: JSON.stringify({ id, action, ...extra }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) throw new Error(data.error || "Action failed.");
+      if (action === "edit") await load(tab, secret);
+      else setCaws((list) => list.filter((c) => c.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Action failed.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (!unlocked) {
+    return (
+      <form
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          load(tab, secret);
+        }}
+        className="max-w-sm space-y-4"
+      >
+        <label className="block text-sm font-medium text-ink" htmlFor="admin-secret">Password</label>
+        <input
+          id="admin-secret"
+          type="password"
+          value={secret}
+          onChange={(ev) => setSecret(ev.target.value)}
+          className="w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ink"
+          autoComplete="current-password"
+          required
+        />
+        {error && <p className="text-sm text-accent">{error}</p>}
+        <button type="submit" disabled={loading} className="rounded-sm bg-ink px-4 py-2 text-sm font-medium text-paper disabled:opacity-50">
+          {loading ? "Checking…" : "Open"}
+        </button>
+      </form>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => {
+              setTab(t);
+              load(t, secret);
+            }}
+            className={`rounded-full border px-4 py-1.5 text-sm capitalize ${t === tab ? "border-accent text-ink" : "border-line text-ink-muted hover:text-ink"}`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      {error && <p className="mt-4 text-sm text-accent">{error}</p>}
+      {loading && <p className="mt-6 text-sm text-ink-muted">Loading…</p>}
+      {!loading && caws.length === 0 && <p className="mt-6 text-sm text-ink-muted">No {tab} caws right now.</p>}
+      <ul className="mt-6 space-y-6">
+        {caws.map((c) => (
+          <CawCard key={`${c.id}-${c.body.length}-${c.name}`} caw={c} busy={busy === c.id} onAct={(a, x) => act(c.id, a, x)} />
+        ))}
+      </ul>
+    </div>
+  );
+}
