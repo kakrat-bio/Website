@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ROOKERY } from "@/lib/contributors/rules";
+import { PHOTO_ACCEPT, shrinkPhoto } from "./photo";
 
 /**
  * The form on /rookery. Posts JSON to /api/caws (functions/api/caws), which
@@ -9,7 +10,7 @@ import { ROOKERY } from "@/lib/contributors/rules";
  * here mirror the server's; the server's are the ones that count.
  *
  * Photo: optional. The browser shrinks it to a 400 px square JPEG before
- * sending (HEIC photos are refused with a clear message, since browsers can't decode them), so the original file never leaves the writer's device.
+ * sending (see ./photo.ts: JPG, PNG, GIF, WebP, HEIC and the first page of a PDF), so the original file never leaves the writer's device.
  */
 
 const inputClass =
@@ -28,69 +29,6 @@ const DECLARATIONS: { value: string; label: string }[] = [
 function words(text: string): number {
   const t = text.trim();
   return t ? t.split(/\s+/).length : 0;
-}
-
-/** Reads the first bytes of a file to spot HEIC/HEIF photos, which most browsers can't decode. */
-async function isHeic(file: File): Promise<boolean> {
-  if (/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name)) return true;
-  try {
-    const head = new TextDecoder("latin1").decode(await file.slice(4, 12).arrayBuffer());
-    return /^ftyp(heic|heix|hevc|heim|heis|mif1|msf1)/.test(head);
-  } catch {
-    return false;
-  }
-}
-
-/** Decodes a photo. createImageBitmap copes with large phone photos and EXIF rotation; <img> is the fallback. */
-async function decode(file: File): Promise<{ src: CanvasImageSource; w: number; h: number; close?: () => void }> {
-  if (typeof createImageBitmap === "function") {
-    try {
-      const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-      return { src: bmp, w: bmp.width, h: bmp.height, close: () => bmp.close() };
-    } catch {
-      /* fall through to <img> */
-    }
-  }
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error("unreadable"));
-      el.src = url;
-    });
-    if (typeof img.decode === "function") await img.decode().catch(() => undefined);
-    return { src: img, w: img.naturalWidth, h: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
-  } catch (e) {
-    URL.revokeObjectURL(url);
-    throw e;
-  }
-}
-
-/** Centre-crop to a square and re-encode as a small JPEG data URL. */
-async function shrinkPhoto(file: File): Promise<string> {
-  if (await isHeic(file)) throw new Error("heic");
-  const img = await decode(file);
-  try {
-    const side = Math.min(img.w, img.h);
-    if (!side) throw new Error("unreadable");
-    const size = Math.min(400, side);
-    const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("unreadable");
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, size, size);
-    ctx.drawImage(img.src, (img.w - side) / 2, (img.h - side) / 2, side, side, 0, 0, size, size);
-    for (const q of [0.82, 0.7, 0.55, 0.4]) {
-      const data = canvas.toDataURL("image/jpeg", q);
-      if (data.length <= 130_000) return data;
-    }
-    throw new Error("unreadable");
-  } finally {
-    img.close?.();
-  }
 }
 
 export function CawForm() {
@@ -115,11 +53,8 @@ export function CawForm() {
       setPhoto(await shrinkPhoto(file));
     } catch (e) {
       setPhoto("");
-      setPhotoError(
-        e instanceof Error && e.message === "heic"
-          ? "This photo is in HEIC format, which browsers can't open. Please pick a JPEG or PNG, or take a screenshot of the photo and add that."
-          : "We couldn't open that photo. Please try a different JPEG or PNG, or a screenshot of it.",
-      );
+      console.error("caw photo", e);
+      setPhotoError("We couldn't open that file. Please try another photo (JPG, PNG, GIF, HEIC or PDF), or a screenshot of it.");
     } finally {
       setPhotoBusy(false);
     }
@@ -223,7 +158,7 @@ export function CawForm() {
 
       <div>
         <label htmlFor="caw-photo" className="block text-sm font-medium text-ink">Photo of you (optional)</label>
-        <p className="mt-0.5 text-xs text-ink-muted">We crop it to a small square. Only your own photo, please.</p>
+        <p className="mt-0.5 text-xs text-ink-muted">JPG, PNG, GIF, HEIC or PDF. We crop it to a small square. Only your own photo, please.</p>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           {photo && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -232,7 +167,7 @@ export function CawForm() {
           <input
             id="caw-photo"
             type="file"
-            accept="image/*"
+            accept={PHOTO_ACCEPT}
             className="peer sr-only"
             onChange={(e) => {
               onPhoto(e.target.files?.[0]);
