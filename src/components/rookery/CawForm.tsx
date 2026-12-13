@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ROOKERY } from "@/lib/contributors/rules";
+import { PHOTO_ACCEPT, shrinkPhoto } from "./photo";
 
 /**
  * The form on /rookery. Posts JSON to /api/caws (functions/api/caws), which
@@ -9,7 +10,7 @@ import { ROOKERY } from "@/lib/contributors/rules";
  * here mirror the server's; the server's are the ones that count.
  *
  * Photo: optional. The browser shrinks it to a 400 px square JPEG before
- * sending, so the original file never leaves the writer's device.
+ * sending (see ./photo.ts: JPG, PNG, GIF, WebP, HEIC and the first page of a PDF), so the original file never leaves the writer's device.
  */
 
 const inputClass =
@@ -30,38 +31,11 @@ function words(text: string): number {
   return t ? t.split(/\s+/).length : 0;
 }
 
-/** Centre-crop to a square and re-encode as a small JPEG data URL. */
-async function shrinkPhoto(file: File): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error("unreadable"));
-      el.src = url;
-    });
-    const side = Math.min(img.naturalWidth, img.naturalHeight);
-    const size = Math.min(400, side);
-    const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("no canvas");
-    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
-    for (const q of [0.82, 0.7, 0.55]) {
-      const data = canvas.toDataURL("image/jpeg", q);
-      if (data.length <= 130_000) return data;
-    }
-    throw new Error("too large");
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 export function CawForm() {
   const [v, setV] = useState({ name: "", email: "", about: "", body: "", profileUrl: "", website: "" });
   const [photo, setPhoto] = useState("");
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -74,11 +48,15 @@ export function CawForm() {
   async function onPhoto(file: File | undefined) {
     setPhotoError(null);
     if (!file) return setPhoto("");
+    setPhotoBusy(true);
     try {
       setPhoto(await shrinkPhoto(file));
-    } catch {
+    } catch (e) {
       setPhoto("");
-      setPhotoError("That photo couldn't be read. Please try a JPEG or PNG.");
+      console.error("caw photo", e);
+      setPhotoError("We couldn't open that file. Please try another photo (JPG, PNG, GIF, HEIC or PDF), or a screenshot of it.");
+    } finally {
+      setPhotoBusy(false);
     }
   }
 
@@ -180,13 +158,33 @@ export function CawForm() {
 
       <div>
         <label htmlFor="caw-photo" className="block text-sm font-medium text-ink">Photo of you (optional)</label>
-        <p className="mt-0.5 text-xs text-ink-muted">We crop it to a small square. Only your own photo, please.</p>
-        <div className="mt-1.5 flex items-center gap-4">
+        <p className="mt-0.5 text-xs text-ink-muted">JPG, PNG, GIF, HEIC or PDF. We crop it to a small square. Only your own photo, please.</p>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
           {photo && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="" width={56} height={56} className="h-14 w-14 rounded-full object-cover" />
+            <img src={photo} alt="Your photo, as it will appear" width={56} height={56} className="h-14 w-14 rounded-full object-cover" />
           )}
-          <input id="caw-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => onPhoto(e.target.files?.[0])} className="text-sm text-ink-muted" />
+          <input
+            id="caw-photo"
+            type="file"
+            accept={PHOTO_ACCEPT}
+            className="peer sr-only"
+            onChange={(e) => {
+              onPhoto(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <label
+            htmlFor="caw-photo"
+            className="inline-flex cursor-pointer items-center rounded-sm border border-ink px-4 py-2 text-sm font-medium text-ink hover:bg-ink hover:text-paper peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent"
+          >
+            {photoBusy ? "Reading photo…" : photo ? "Change photo" : "Choose a photo"}
+          </label>
+          {photo && (
+            <button type="button" onClick={() => setPhoto("")} className="text-sm text-ink-muted underline underline-offset-2 hover:text-ink">
+              Remove
+            </button>
+          )}
         </div>
         {photoError && <p className="mt-1 text-xs text-accent">{photoError}</p>}
         {err("photo")}
@@ -214,7 +212,7 @@ export function CawForm() {
       </div>
 
       {formError && <p className="text-sm text-accent" role="alert">{formError}</p>}
-      <button type="submit" disabled={sending} className="rounded-sm bg-ink px-5 py-2.5 text-sm font-medium text-paper disabled:opacity-50">
+      <button type="submit" disabled={sending || photoBusy} className="rounded-sm bg-ink px-5 py-2.5 text-sm font-medium text-paper disabled:opacity-50">
         {sending ? "Sending…" : "Send my caw"}
       </button>
     </form>
