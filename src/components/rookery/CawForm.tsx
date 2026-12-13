@@ -9,7 +9,7 @@ import { ROOKERY } from "@/lib/contributors/rules";
  * here mirror the server's; the server's are the ones that count.
  *
  * Photo: optional. The browser shrinks it to a 400 px square JPEG before
- * sending, so the original file never leaves the writer's device.
+ * sending (HEIC photos are refused with a clear message, since browsers can't decode them), so the original file never leaves the writer's device.
  */
 
 const inputClass =
@@ -30,8 +30,27 @@ function words(text: string): number {
   return t ? t.split(/\s+/).length : 0;
 }
 
-/** Centre-crop to a square and re-encode as a small JPEG data URL. */
-async function shrinkPhoto(file: File): Promise<string> {
+/** Reads the first bytes of a file to spot HEIC/HEIF photos, which most browsers can't decode. */
+async function isHeic(file: File): Promise<boolean> {
+  if (/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name)) return true;
+  try {
+    const head = new TextDecoder("latin1").decode(await file.slice(4, 12).arrayBuffer());
+    return /^ftyp(heic|heix|hevc|heim|heis|mif1|msf1)/.test(head);
+  } catch {
+    return false;
+  }
+}
+
+/** Decodes a photo. createImageBitmap copes with large phone photos and EXIF rotation; <img> is the fallback. */
+async function decode(file: File): Promise<{ src: CanvasImageSource; w: number; h: number; close?: () => void }> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+      return { src: bmp, w: bmp.width, h: bmp.height, close: () => bmp.close() };
+    } catch {
+      /* fall through to <img> */
+    }
+  }
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -40,21 +59,37 @@ async function shrinkPhoto(file: File): Promise<string> {
       el.onerror = () => reject(new Error("unreadable"));
       el.src = url;
     });
-    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    if (typeof img.decode === "function") await img.decode().catch(() => undefined);
+    return { src: img, w: img.naturalWidth, h: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
+  } catch (e) {
+    URL.revokeObjectURL(url);
+    throw e;
+  }
+}
+
+/** Centre-crop to a square and re-encode as a small JPEG data URL. */
+async function shrinkPhoto(file: File): Promise<string> {
+  if (await isHeic(file)) throw new Error("heic");
+  const img = await decode(file);
+  try {
+    const side = Math.min(img.w, img.h);
+    if (!side) throw new Error("unreadable");
     const size = Math.min(400, side);
     const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("no canvas");
-    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
-    for (const q of [0.82, 0.7, 0.55]) {
+    if (!ctx) throw new Error("unreadable");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(img.src, (img.w - side) / 2, (img.h - side) / 2, side, side, 0, 0, size, size);
+    for (const q of [0.82, 0.7, 0.55, 0.4]) {
       const data = canvas.toDataURL("image/jpeg", q);
       if (data.length <= 130_000) return data;
     }
-    throw new Error("too large");
+    throw new Error("unreadable");
   } finally {
-    URL.revokeObjectURL(url);
+    img.close?.();
   }
 }
 
@@ -62,6 +97,7 @@ export function CawForm() {
   const [v, setV] = useState({ name: "", email: "", about: "", body: "", profileUrl: "", website: "" });
   const [photo, setPhoto] = useState("");
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -74,11 +110,18 @@ export function CawForm() {
   async function onPhoto(file: File | undefined) {
     setPhotoError(null);
     if (!file) return setPhoto("");
+    setPhotoBusy(true);
     try {
       setPhoto(await shrinkPhoto(file));
-    } catch {
+    } catch (e) {
       setPhoto("");
-      setPhotoError("That photo couldn't be read. Please try a JPEG or PNG.");
+      setPhotoError(
+        e instanceof Error && e.message === "heic"
+          ? "This photo is in HEIC format, which browsers can't open. Please pick a JPEG or PNG, or take a screenshot of the photo and add that."
+          : "We couldn't open that photo. Please try a different JPEG or PNG, or a screenshot of it.",
+      );
+    } finally {
+      setPhotoBusy(false);
     }
   }
 
@@ -181,12 +224,32 @@ export function CawForm() {
       <div>
         <label htmlFor="caw-photo" className="block text-sm font-medium text-ink">Photo of you (optional)</label>
         <p className="mt-0.5 text-xs text-ink-muted">We crop it to a small square. Only your own photo, please.</p>
-        <div className="mt-1.5 flex items-center gap-4">
+        <div className="mt-2 flex flex-wrap items-center gap-3">
           {photo && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="" width={56} height={56} className="h-14 w-14 rounded-full object-cover" />
+            <img src={photo} alt="Your photo, as it will appear" width={56} height={56} className="h-14 w-14 rounded-full object-cover" />
           )}
-          <input id="caw-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => onPhoto(e.target.files?.[0])} className="text-sm text-ink-muted" />
+          <input
+            id="caw-photo"
+            type="file"
+            accept="image/*"
+            className="peer sr-only"
+            onChange={(e) => {
+              onPhoto(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <label
+            htmlFor="caw-photo"
+            className="inline-flex cursor-pointer items-center rounded-sm border border-ink px-4 py-2 text-sm font-medium text-ink hover:bg-ink hover:text-paper peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent"
+          >
+            {photoBusy ? "Reading photo…" : photo ? "Change photo" : "Choose a photo"}
+          </label>
+          {photo && (
+            <button type="button" onClick={() => setPhoto("")} className="text-sm text-ink-muted underline underline-offset-2 hover:text-ink">
+              Remove
+            </button>
+          )}
         </div>
         {photoError && <p className="mt-1 text-xs text-accent">{photoError}</p>}
         {err("photo")}
@@ -214,7 +277,7 @@ export function CawForm() {
       </div>
 
       {formError && <p className="text-sm text-accent" role="alert">{formError}</p>}
-      <button type="submit" disabled={sending} className="rounded-sm bg-ink px-5 py-2.5 text-sm font-medium text-paper disabled:opacity-50">
+      <button type="submit" disabled={sending || photoBusy} className="rounded-sm bg-ink px-5 py-2.5 text-sm font-medium text-paper disabled:opacity-50">
         {sending ? "Sending…" : "Send my caw"}
       </button>
     </form>
