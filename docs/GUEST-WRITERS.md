@@ -62,6 +62,9 @@ file that describe it, then open a PR.
 
 ### Change log (newest first)
 
+- 2026-12-14: The Rookery is open to anyone 18 or over (no longer framed as
+  for students and new writers). The wall stays at `/rookery`; the form moved
+  to `/rookery/send`.
 - 2026-12-10: The Rookery launched (`/rookery`): a free, moderated wall of 20 to
   100 word caws with the writer's name, one line about them, one link and an
   optional photo. One per writer a month. Unpaid; not a pitch. Decline emails
@@ -78,7 +81,8 @@ file that describe it, then open a PR.
 
 ## The Rookery (from 10 Dec 2026)
 
-A free corner for students and new writers, at `kakrat.com/rookery` (footer:
+A free corner for anyone 18 or over, at `kakrat.com/rookery` (form at
+`kakrat.com/rookery/send`; footer:
 "The Rookery"; also linked from Student Corner). Each "caw" is one sharp,
 funny or contrarian observation of 20 to 100 words (`ROOKERY` in the rule
 book), shown with the writer's name, a one-line "who you are", one https link
