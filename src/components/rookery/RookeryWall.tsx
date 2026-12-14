@@ -31,6 +31,35 @@ function linkLabel(url: string): string {
   }
 }
 
+/**
+ * Kakrat's own caw, pinned first so visitors see what a caw looks like.
+ * Written by Kakrat, so it never goes through the form (whose declarations are
+ * for outside writers). To change or remove it, edit this constant.
+ */
+const HOUSE_CAW = {
+  name: "Kakratian",
+  about: "Kakrat's own crow, Bengaluru",
+  body: 'Every Indian office pantry runs on one unwritten law: whoever finishes the milk never buys the milk. We built UPI, landed near the Moon\'s south pole and gave a billion people a digital ID, yet no system can tell us who drank the last of the toned milk at 4:15 pm. I have a theory. It\'s the same person who replies-all "Noted."',
+  photo: "/brand/kakrat-mark-64.png",
+};
+
+function HouseCaw() {
+  return (
+    <li className="flex flex-col rounded-sm border border-line bg-surface p-5">
+      <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">From Kakrat</p>
+      <p className="mt-2 whitespace-pre-line break-words text-ink">{HOUSE_CAW.body}</p>
+      <div className="mt-auto flex items-center gap-3 pt-5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={HOUSE_CAW.photo} alt="Kakrat's crow" width={44} height={44} className="h-11 w-11 shrink-0 rounded-full object-cover" />
+        <div className="min-w-0 text-sm">
+          <p className="font-medium text-ink">{HOUSE_CAW.name}</p>
+          <p className="text-ink-muted">{HOUSE_CAW.about}</p>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 export function RookeryWall() {
   const [caws, setCaws] = useState<Caw[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -52,15 +81,14 @@ export function RookeryWall() {
 
   if (failed) return <p className="text-sm text-ink-muted">The Rookery couldn&apos;t be loaded just now. Please try again later.</p>;
   if (!caws) return <p className="text-sm text-ink-muted">Loading the caws…</p>;
-  if (caws.length === 0)
-    return (
-      <p className="rounded-sm border border-dashed border-line px-4 py-6 text-center text-sm text-ink-muted">
-        The first caws are being read. Yours could be among them.
-      </p>
-    );
-
   return (
     <ul className="grid gap-5 sm:grid-cols-2">
+      <HouseCaw />
+      {caws.length === 0 && (
+        <li className="flex items-center justify-center rounded-sm border border-dashed border-line px-4 py-6 text-center text-sm text-ink-muted">
+          The first caws from readers are being read. Yours could be among them.
+        </li>
+      )}
       {caws.map((c) => (
         <li key={c.id} className="flex flex-col rounded-sm border border-line bg-surface p-5">
           <p className="whitespace-pre-line break-words text-ink">{c.body}</p>

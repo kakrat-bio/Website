@@ -12,6 +12,7 @@ import { SourcesNotes } from "@/components/article/SourcesNotes";
 import { Corrections } from "@/components/article/Corrections";
 import { RelatedArticles } from "@/components/article/RelatedArticles";
 import { LikeButton } from "@/components/article/LikeButton";
+import { ShareButton } from "@/components/article/ShareButton";
 import { ShareBar } from "@/components/article/ShareBar";
 import { NewsletterSignup } from "@/components/article/NewsletterSignup";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -85,8 +86,9 @@ export default async function ArticlePage({
       </p>
       <div className="mt-3 flex items-start justify-between gap-4">
         <h1 className="font-display text-4xl leading-tight text-ink md:text-5xl">{article.title}</h1>
-        <div className="mt-1 md:mt-2">
+        <div className="mt-1 flex shrink-0 items-center gap-1 md:mt-2">
           <LikeButton slug={article.slug} size="large" />
+          <ShareButton url={url} title={article.title} />
         </div>
       </div>
       <p className="mt-4 text-lg text-ink-muted">{article.description}</p>

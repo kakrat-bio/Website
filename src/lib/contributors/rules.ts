@@ -10,7 +10,7 @@
  * amount appears anywhere else.
  */
 
-export const RULES_UPDATED = "2026-12-10";
+export const RULES_UPDATED = "2026-12-14";
 
 export type TrackId = "guest" | "student";
 
@@ -76,7 +76,7 @@ export const ROOKERY = {
   label: "The Rookery",
   words: { min: 20, max: 100 },
   perMonth: 1,
-  who: "Students aged 18 and over, and anyone else who wants to try writing for Kakrat.",
+  who: "Anyone aged 18 or over.",
   unpaid: "Caws are unpaid. They are not pitches, and a caw doesn't reserve a paid slot.",
   edits: "We read every caw before it goes up, and we may trim or lightly edit it. We publish a few a week.",
 };
@@ -90,6 +90,7 @@ export const payLine = (t: TrackRule) =>
 
 /** One line per rule decision, newest first. Mirror it in docs/GUEST-WRITERS.md. */
 export const RULE_CHANGES: { date: string; change: string }[] = [
+  { date: "2026-12-14", change: "The Rookery is open to anyone 18 or over, not only students and new writers. The form moved to /rookery/send." },
   { date: "2026-12-10", change: "The Rookery launched: a free, moderated wall of 20 to 100 word caws (name, optional photo, one link), one per writer a month. Unpaid; not a pitch." },
   { date: "2026-12-04", change: "Rates and word counts are a guide: editors set each piece's length and honorarium at selection (experience, topic, quality, reader demand), and writers may decline the offer." },
   { date: "2026-11-23", change: "Writers based outside India get a byline and author box, no payment. Rule book created; all pages read from it." },
