@@ -3,13 +3,27 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Share button beside the heart on an article. Opens a small menu so the
+ * Share button beside the heart on an article, and on every caw in The
+ * Rookery. Opens a small menu so the
  * reader picks where to share: WhatsApp, X, LinkedIn, Facebook, Telegram,
  * email, copy link, and (on phones) "More…" for the system share sheet.
  * Every option is a plain link or a browser API: no third-party scripts, so
- * the CSP is unchanged.
+ * the CSP is unchanged. `image` adds "Save image" (a caw's share card, for
+ * Instagram, which shows no link previews).
  */
-export function ShareButton({ url, title }: { url: string; title: string }) {
+export function ShareButton({
+  url,
+  title,
+  label = "Share this article",
+  image,
+  small = false,
+}: {
+  url: string;
+  title: string;
+  label?: string;
+  image?: string;
+  small?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
@@ -76,19 +90,19 @@ export function ShareButton({ url, title }: { url: string; title: string }) {
         }}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="Share this article"
+        aria-label={label}
         title="Share"
-        className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-sans text-base text-ink-muted transition-colors hover:text-ink"
+        className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-sans text-ink-muted transition-colors hover:text-ink ${small ? "text-sm" : "text-base"}`}
       >
-        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className={small ? "h-5 w-5" : "h-6 w-6"} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
           <path d="M16 6l-4-4-4 4" />
           <path d="M12 2v13" />
         </svg>
-        <span className="sr-only md:not-sr-only md:text-sm">Share</span>
+        <span className={small ? "text-sm" : "sr-only md:not-sr-only md:text-sm"}>Share</span>
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-30 mt-2 w-48 overflow-hidden rounded-sm border border-line bg-paper py-1 shadow-lg">
+        <div role="menu" className="absolute right-0 top-full z-30 mt-2 w-60 overflow-hidden rounded-sm border border-line bg-paper py-1 shadow-lg">
           {targets.map((x) => (
             <a
               key={x.label}
@@ -105,6 +119,11 @@ export function ShareButton({ url, title }: { url: string; title: string }) {
           <button type="button" role="menuitem" onClick={copy} className={item}>
             {copied ? "Link copied" : "Copy link"}
           </button>
+          {image && (
+            <a role="menuitem" href={image} download className={item} onClick={() => setOpen(false)}>
+              Save image (for Instagram)
+            </a>
+          )}
           {canNativeShare && (
             <button type="button" role="menuitem" onClick={more} className={`${item} border-t border-line`}>
               More…

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { drawCawCard } from "@/lib/rookery/card";
 
 /** Moderation for The Rookery at /admin/caws. Talks to /api/caws/admin. */
 
@@ -14,6 +15,7 @@ type Caw = {
   photo: string | null;
   status: "pending" | "approved" | "rejected";
   created_at: string;
+  has_card?: number;
 };
 type Status = Caw["status"];
 const TABS: Status[] = ["pending", "approved", "rejected"];
@@ -95,6 +97,24 @@ function CawCard({
           </div>
         </>
       )}
+      {!editing && caw.status === "approved" && (
+        <p className="mt-3 text-xs text-ink-muted">
+          Share card:{" "}
+          {caw.has_card ? (
+            <>
+              <a href={`/api/caws/card?id=${caw.id}&v=${caw.body.length}-${caw.name.length}`} target="_blank" rel="noopener" className="text-accent hover:underline">ready (view)</a>
+              {" · "}
+              <a href={`/rookery/caw?id=${caw.id}`} target="_blank" rel="noopener" className="text-accent hover:underline">share page</a>
+            </>
+          ) : (
+            "missing"
+          )}
+          {" · "}
+          <button type="button" disabled={busy} onClick={() => onAct("redraw")} className="text-accent hover:underline disabled:opacity-50">
+            {caw.has_card ? "redraw" : "make it"}
+          </button>
+        </p>
+      )}
       {!editing && (
         <div className="mt-4 flex flex-wrap gap-3">
           {caw.status !== "approved" && (
@@ -145,25 +165,74 @@ export function CawsAdmin() {
     }
   }, []);
 
+  async function post(id: number, action: string, extra: Record<string, unknown> = {}) {
+    const res = await fetch("/api/caws/admin", {
+      method: "POST",
+      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+      body: JSON.stringify({ id, action, ...extra }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || !data.ok) throw new Error(data.error || "Action failed.");
+  }
+
+  /** Draws the caw's share card in this browser and stores it (see src/lib/rookery/card.ts). */
+  async function makeCard(c: Pick<Caw, "id" | "name" | "about" | "body" | "photo">) {
+    const card = await drawCawCard({ name: c.name, about: c.about, body: c.body, photo: c.photo });
+    await post(c.id, "card", { card });
+  }
+
   async function act(id: number, action: string, extra: Record<string, unknown> = {}) {
     if (action === "delete" && !window.confirm("Delete this caw permanently?")) return;
+    const caw = caws.find((c) => c.id === id);
     setBusy(id);
     setError(null);
     try {
-      const res = await fetch("/api/caws/admin", {
-        method: "POST",
-        headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
-        body: JSON.stringify({ id, action, ...extra }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (!res.ok || !data.ok) throw new Error(data.error || "Action failed.");
-      if (action === "edit") await load(tab, secret);
-      else setCaws((list) => list.filter((c) => c.id !== id));
+      if (action === "redraw") {
+        if (caw) await makeCard(caw);
+        await load(tab, secret);
+        return;
+      }
+      await post(id, action, extra);
+      if (action === "edit") {
+        // An edit clears the card on the server; draw a fresh one if the caw is live.
+        if (caw?.status === "approved") {
+          await makeCard({
+            id,
+            name: String(extra.name ?? caw.name),
+            about: String(extra.about ?? caw.about),
+            body: String(extra.body ?? caw.body),
+            photo: extra.removePhoto === true ? null : caw.photo,
+          }).catch(() => setError("Saved, but the share card couldn't be drawn. Use \"make it\" to try again."));
+        }
+        await load(tab, secret);
+      } else {
+        if (action === "approve" && caw) {
+          await makeCard(caw).catch(() =>
+            setError("Approved, but the share card couldn't be drawn. Open the Approved tab and use \"make it\"."),
+          );
+        }
+        setCaws((list) => list.filter((c) => c.id !== id));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed.");
     } finally {
       setBusy(null);
     }
+  }
+
+  async function makeMissingCards() {
+    const missing = caws.filter((c) => !c.has_card);
+    setError(null);
+    for (const c of missing) {
+      setBusy(c.id);
+      try {
+        await makeCard(c);
+      } catch {
+        setError(`The share card for "${c.name}" couldn't be made.`);
+      }
+    }
+    setBusy(null);
+    await load(tab, secret);
   }
 
   if (!unlocked) {
@@ -210,6 +279,16 @@ export function CawsAdmin() {
           </button>
         ))}
       </div>
+      {tab === "approved" && !loading && caws.some((c) => !c.has_card) && (
+        <button
+          type="button"
+          disabled={busy !== null}
+          onClick={makeMissingCards}
+          className="mt-4 rounded-sm bg-ink px-3 py-1.5 text-xs font-medium text-paper disabled:opacity-50"
+        >
+          Make share cards ({caws.filter((c) => !c.has_card).length} missing)
+        </button>
+      )}
       {error && <p className="mt-4 text-sm text-accent">{error}</p>}
       {loading && <p className="mt-6 text-sm text-ink-muted">Loading…</p>}
       {!loading && caws.length === 0 && <p className="mt-6 text-sm text-ink-muted">No {tab} caws right now.</p>}
