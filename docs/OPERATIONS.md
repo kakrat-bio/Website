@@ -146,6 +146,25 @@ All alerts go to **kakratkosh@gmail.com**.
   Rookery". Caws are not copied to the Google Sheet (that would need a new
   Apps Script branch).
 - Writers' emails are stored in D1 only and never shown publicly.
+- **Sharing a caw.** Every caw (Kakrat's pinned one too) has a Share button.
+  It shares `kakrat.com/rookery/caw?id=N`, a static page
+  (`src/app/rookery/caw`) that `functions/rookery/caw.ts` serves with the
+  caw's own title, quote and picture in its Open Graph / Twitter tags, so
+  WhatsApp, LinkedIn, X and Facebook previews show only that caw.
+- **Share cards.** The picture is a 1200x630 card (quote, photo or initials,
+  name, line, crow) drawn in the editor's browser by
+  `src/lib/rookery/card.ts` when a caw is approved at `/admin/caws`, and
+  redrawn after an edit. It is stored in the `card` column and served by
+  `functions/api/caws/card.ts` (`&download=1` for the menu's "Save image",
+  for Instagram). The Approved tab shows each card and has "Make share
+  cards" for any that are missing; a caw without a card falls back to
+  `/og-default.png`. Kakrat's own card is a static file,
+  `public/social/rookery/kakratian-caw.jpg`; after changing `HOUSE_CAW`
+  (`src/lib/rookery/house.ts`) and `HOUSE_SHARE` (`functions/rookery/caw.ts`),
+  redraw it with `NODE_PATH=$(npm root -g) node scripts/rookery/make-house-card.mjs`.
+- Social apps cache previews: a link shared before a caw was edited may keep
+  its old picture for a while (LinkedIn's Post Inspector and Facebook's
+  Sharing Debugger can refresh it).
 
 ## Hearts (likes)
 

@@ -1,6 +1,7 @@
 // Cloudflare Pages Function — The Rookery (/rookery).
 //
-//   GET  /api/caws  → approved caws, newest first (public)
+//   GET  /api/caws        → approved caws, newest first (public)
+//   GET  /api/caws?id=12  → one approved caw (for its share page, /rookery/caw?id=12)
 //   POST /api/caws  → validate a caw and store it as "pending"
 //
 // A caw is a short (20 to 100 words) observation by a student or new writer,
@@ -51,6 +52,7 @@ export const CAWS_SCHEMA = `CREATE TABLE IF NOT EXISTS caws (
   body TEXT NOT NULL,
   profile_url TEXT,
   photo TEXT,
+  card TEXT,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
   ip_hash TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
@@ -63,6 +65,10 @@ export async function ensureCawsTable(db: D1Like): Promise<void> {
   if (readyDbs.has(db)) return;
   await db.prepare(CAWS_SCHEMA).run();
   await db.prepare(CAWS_INDEX).run();
+  // `card` (the 1200x630 share picture, made in the editor's browser when a
+  // caw is approved) came after the first release: add it to older tables.
+  const { results: cols } = await db.prepare(`PRAGMA table_info(caws)`).all<{ name: string }>();
+  if (!cols.some((c) => c.name === "card")) await db.prepare(`ALTER TABLE caws ADD COLUMN card TEXT`).run();
   readyDbs.add(db);
 }
 
@@ -176,15 +182,31 @@ export type PublicCaw = {
   body: string;
   profile_url: string | null;
   has_photo: number;
+  has_card: number;
   approved_at: string;
 };
 
-export async function onRequestGet({ env }: PagesContext): Promise<Response> {
+const PUBLIC_COLUMNS = `id, name, about, body, profile_url, (photo IS NOT NULL AND photo <> '') AS has_photo,
+  (card IS NOT NULL AND card <> '') AS has_card, approved_at`;
+
+/** One approved caw, or null. Shared with ../../rookery/caw.ts (the share page). */
+export async function getApprovedCaw(db: D1Like, id: number): Promise<PublicCaw | null> {
+  if (!Number.isInteger(id) || id <= 0) return null;
+  await ensureCawsTable(db);
+  return db.prepare(`SELECT ${PUBLIC_COLUMNS} FROM caws WHERE id = ? AND status = 'approved'`).bind(id).first<PublicCaw>();
+}
+
+export async function onRequestGet({ request, env }: PagesContext): Promise<Response> {
   if (!env.COMMENTS_DB) return json({ ok: false, error: "The Rookery isn't available right now." }, 503);
+  const idParam = new URL(request.url).searchParams.get("id");
+  if (idParam !== null) {
+    const caw = await getApprovedCaw(env.COMMENTS_DB, Number(idParam));
+    if (!caw) return json({ ok: false, error: "That caw isn't on the wall." }, 404);
+    return json({ ok: true, caw }, 200, { "cache-control": "public, max-age=60" });
+  }
   await ensureCawsTable(env.COMMENTS_DB);
   const { results } = await env.COMMENTS_DB.prepare(
-    `SELECT id, name, about, body, profile_url, (photo IS NOT NULL AND photo <> '') AS has_photo, approved_at
-     FROM caws WHERE status = 'approved'
+    `SELECT ${PUBLIC_COLUMNS} FROM caws WHERE status = 'approved'
      ORDER BY approved_at DESC LIMIT 200`,
   ).all<PublicCaw>();
   return json({ ok: true, caws: results }, 200, { "cache-control": "public, max-age=60" });

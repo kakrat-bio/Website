@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { onRequestGet, onRequestPost, validateCaw } from "../functions/api/caws/index";
 import { onRequestGet as adminGet, onRequestPost as adminPost } from "../functions/api/caws/admin";
 import { onRequestGet as photoGet } from "../functions/api/caws/photo";
+import { onRequestGet as cardGet } from "../functions/api/caws/card";
+import { metaFor, shareDescription } from "../functions/rookery/caw";
 import { ROOKERY } from "../src/lib/contributors/rules";
 // node:sqlite (Node 22+) has no types in @types/node 20, so load it untyped.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -136,5 +138,59 @@ describe("The Rookery (caws)", () => {
     expect((await post(validCaw())).status).toBe(200);
     expect((await post(validCaw(), "5.6.7.8")).status).toBe(429);
     expect((await admin("GET", "?status=pending", undefined, "wrong")).status).toBe(401);
+  });
+
+  it("stores a share card only for valid JPEGs, serves it once approved, and clears it on edit", async () => {
+    const { env, post, admin } = setup();
+    await post(validCaw({ body: `Whoever finishes the milk never buys the milk. ${words(30)}` }));
+    const card = (query: string) => cardGet({ request: new Request(`https://kakrat.com/api/caws/card${query}`), env });
+
+    expect((await admin("POST", "", { id: 1, action: "card", card: "data:image/svg+xml;base64,PHN2Zz4=" })).status).toBe(400);
+    expect((await admin("POST", "", { id: 1, action: "card", card: TINY_JPEG })).status).toBe(200);
+    expect((await card("?id=1")).status).toBe(404); // still pending
+
+    await admin("POST", "", { id: 1, action: "approve" });
+    const res = await card("?id=1");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/jpeg");
+    expect((await card("?id=1&download=1")).headers.get("content-disposition")).toContain("kakrat-caw-1.jpg");
+
+    const listed = (await (await admin("GET", "?status=approved")).json()) as { caws: { has_card: number }[] };
+    expect(listed.caws[0].has_card).toBe(1);
+
+    await admin("POST", "", { id: 1, action: "edit", name: "Asha R.", about: "Student, Pune", body: "Edited caw.", profileUrl: "" });
+    const afterEdit = await card("?id=1");
+    expect(afterEdit.status).toBe(302);
+    expect(afterEdit.headers.get("location")).toBe("/og-default.png");
+  });
+
+  it("gives one approved caw by id, and share tags for its page", async () => {
+    const { env, post, admin } = setup();
+    await post(validCaw({ body: `Whoever finishes the milk never buys the milk. ${words(30)}` }));
+    const one = (id: string) => onRequestGet({ request: new Request(`https://kakrat.com/api/caws?id=${id}`), env });
+    expect((await one("1")).status).toBe(404);
+    expect(await metaFor(env as never, "1")).toBeNull();
+
+    await admin("POST", "", { id: 1, action: "approve" });
+    await admin("POST", "", { id: 1, action: "card", card: TINY_JPEG });
+    const body = (await (await one("1")).json()) as { caw: Record<string, unknown> };
+    expect(body.caw.name).toBe("Asha Rao");
+    expect(body.caw).not.toHaveProperty("email");
+    expect(body.caw.has_card).toBe(1);
+
+    const meta = await metaFor(env as never, "1");
+    expect(meta?.title).toBe("Asha Rao on The Rookery");
+    expect(meta?.description.startsWith("“Whoever finishes the milk")).toBe(true);
+    expect(meta?.image).toBe("https://kakrat.com/api/caws/card?id=1");
+    expect(meta?.url).toBe("https://kakrat.com/rookery/caw?id=1");
+    expect((await metaFor(env as never, "kakrat"))?.image).toBe("https://kakrat.com/social/rookery/kakratian-caw.jpg");
+    expect(await metaFor(env as never, "1; drop table")).toBeNull();
+  });
+
+  it("shortens long caws for the preview text at a word boundary", () => {
+    const d = shareDescription(words(100));
+    expect(d.length).toBeLessThanOrEqual(203);
+    expect(d.endsWith("…”")).toBe(true);
+    expect(shareDescription("Short and sweet.")).toBe("“Short and sweet.”");
   });
 });

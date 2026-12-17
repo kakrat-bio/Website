@@ -1,27 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ShareButton } from "@/components/article/ShareButton";
+import { HOUSE_CAW } from "@/lib/rookery/house";
+import { initials } from "@/lib/rookery/card";
+import { SITE_URL } from "@/lib/seo/constants";
 
 /** The approved caws on /rookery, loaded from /api/caws (functions/api/caws). */
 
-type Caw = {
+export type Caw = {
   id: number;
   name: string;
   about: string;
   body: string;
   profile_url: string | null;
   has_photo: number;
+  has_card: number;
   approved_at: string;
 };
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 function linkLabel(url: string): string {
   try {
@@ -31,31 +27,79 @@ function linkLabel(url: string): string {
   }
 }
 
-/**
- * Kakrat's own caw, pinned first so visitors see what a caw looks like.
- * Written by Kakrat, so it never goes through the form (whose declarations are
- * for outside writers). To change or remove it, edit this constant.
- */
-const HOUSE_CAW = {
-  name: "Kakratian",
-  about: "Kakrat's own crow, Bengaluru",
-  body: 'Every Indian office pantry runs on one unwritten law: whoever finishes the milk never buys the milk. We built UPI, landed near the Moon\'s south pole and gave a billion people a digital ID, yet no system can tell us who drank the last of the toned milk at 4:15 pm. I have a theory. It\'s the same person who replies-all "Noted."',
-  photo: "/brand/kakrat-mark-64.png",
-};
+/** The page a caw's Share button links to; functions/rookery/caw.ts gives it the caw's own preview card. */
+export function cawShareUrl(id: number | string): string {
+  return `${SITE_URL}/rookery/caw?id=${id}`;
+}
 
-function HouseCaw() {
+function Footer({
+  shareId,
+  name,
+  photo,
+  about,
+  profileUrl,
+  image,
+}: {
+  shareId: number | string;
+  name: string;
+  photo: string | null;
+  about: string;
+  profileUrl?: string | null;
+  image?: string;
+}) {
+  return (
+    <div className="mt-auto flex items-center gap-3 pt-5">
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photo} alt={name} width={44} height={44} loading="lazy" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+      ) : (
+        <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-line text-sm font-medium text-ink-muted">
+          {initials(name)}
+        </span>
+      )}
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="font-medium text-ink">{name}</p>
+        <p className="text-ink-muted">
+          {about}
+          {profileUrl && (
+            <>
+              {" · "}
+              <a href={profileUrl} target="_blank" rel="nofollow ugc noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+                {linkLabel(profileUrl)}
+              </a>
+            </>
+          )}
+        </p>
+      </div>
+      <div className="shrink-0 self-end">
+        <ShareButton url={cawShareUrl(shareId)} title={`${name} on The Rookery, Kakrat`} label={`Share ${name}'s caw`} image={image} small />
+      </div>
+    </div>
+  );
+}
+
+export function HouseCawItem() {
   return (
     <li className="flex flex-col rounded-sm border border-line bg-surface p-5">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">From Kakrat</p>
       <p className="mt-2 whitespace-pre-line break-words text-ink">{HOUSE_CAW.body}</p>
-      <div className="mt-auto flex items-center gap-3 pt-5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={HOUSE_CAW.photo} alt="Kakrat's crow" width={44} height={44} className="h-11 w-11 shrink-0 rounded-full object-cover" />
-        <div className="min-w-0 text-sm">
-          <p className="font-medium text-ink">{HOUSE_CAW.name}</p>
-          <p className="text-ink-muted">{HOUSE_CAW.about}</p>
-        </div>
-      </div>
+      <Footer shareId={HOUSE_CAW.id} name={HOUSE_CAW.name} photo={HOUSE_CAW.photo} about={HOUSE_CAW.about} image={HOUSE_CAW.card} />
+    </li>
+  );
+}
+
+export function CawItem({ caw: c }: { caw: Caw }) {
+  return (
+    <li className="flex flex-col rounded-sm border border-line bg-surface p-5">
+      <p className="whitespace-pre-line break-words text-ink">{c.body}</p>
+      <Footer
+        shareId={c.id}
+        name={c.name}
+        photo={c.has_photo ? `/api/caws/photo?id=${c.id}` : null}
+        about={c.about}
+        profileUrl={c.profile_url}
+        image={c.has_card ? `/api/caws/card?id=${c.id}&download=1` : undefined}
+      />
     </li>
   );
 }
@@ -83,47 +127,14 @@ export function RookeryWall() {
   if (!caws) return <p className="text-sm text-ink-muted">Loading the caws…</p>;
   return (
     <ul className="grid gap-5 sm:grid-cols-2">
-      <HouseCaw />
+      <HouseCawItem />
       {caws.length === 0 && (
         <li className="flex items-center justify-center rounded-sm border border-dashed border-line px-4 py-6 text-center text-sm text-ink-muted">
           The first caws from readers are being read. Yours could be among them.
         </li>
       )}
       {caws.map((c) => (
-        <li key={c.id} className="flex flex-col rounded-sm border border-line bg-surface p-5">
-          <p className="whitespace-pre-line break-words text-ink">{c.body}</p>
-          <div className="mt-auto flex items-center gap-3 pt-5">
-            {c.has_photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={`/api/caws/photo?id=${c.id}`}
-                alt={c.name}
-                width={44}
-                height={44}
-                loading="lazy"
-                className="h-11 w-11 shrink-0 rounded-full object-cover"
-              />
-            ) : (
-              <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-line text-sm font-medium text-ink-muted">
-                {initials(c.name)}
-              </span>
-            )}
-            <div className="min-w-0 text-sm">
-              <p className="font-medium text-ink">{c.name}</p>
-              <p className="text-ink-muted">
-                {c.about}
-                {c.profile_url && (
-                  <>
-                    {" · "}
-                    <a href={c.profile_url} target="_blank" rel="nofollow ugc noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
-                      {linkLabel(c.profile_url)}
-                    </a>
-                  </>
-                )}
-              </p>
-            </div>
-          </div>
-        </li>
+        <CawItem key={c.id} caw={c} />
       ))}
     </ul>
   );
