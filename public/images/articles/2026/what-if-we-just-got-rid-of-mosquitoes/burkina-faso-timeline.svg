@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 980" width="1200" height="980" stroke-linecap="round" stroke-linejoin="round">
+<rect width="1200" height="980" fill="#F7F4EF"/>
+<text x="50" y="66" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="46" fill="#2B2B2B" text-anchor="start" font-weight="600">Thirteen years, then eleven days</text>
+<text x="50" y="114" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="32" fill="#6B6560" text-anchor="start" font-weight="400">Target Malaria in Burkina Faso.</text>
+<path d="M200 300H1000" stroke="#2B2B2B" stroke-width="7"/>
+<circle cx="200.0" cy="300" r="14" fill="#2B2B2B"/>
+<text x="200.0" y="226" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="34" fill="#2B2B2B" text-anchor="middle" font-weight="600">2012</text>
+<text x="200.0" y="266" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="30" fill="#6B6560" text-anchor="middle" font-weight="400">Project begins</text>
+<circle cx="568.0" cy="300" r="14" fill="#2B2B2B"/>
+<text x="568.0" y="226" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="34" fill="#2B2B2B" text-anchor="middle" font-weight="600">2019</text>
+<text x="568.0" y="266" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="30" fill="#6B6560" text-anchor="middle" font-weight="400">First release</text>
+<circle cx="920.0" cy="300" r="14" fill="#2B2B2B"/>
+<text x="920.0" y="226" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="34" fill="#2B2B2B" text-anchor="middle" font-weight="600">Jul 2025</text>
+<text x="920.0" y="266" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="30" fill="#6B6560" text-anchor="middle" font-weight="400">Approvals granted</text>
+<path d="M200 358H1000" stroke="#DCD6CA" stroke-width="4"/>
+<path d="M200 344v28M1000 344v28" stroke="#DCD6CA" stroke-width="4"/>
+<text x="600.0" y="406" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="32" fill="#6B6560" text-anchor="middle" font-weight="400">thirteen years of approvals, village consent and consultation</text>
+<path d="M974 420L960 490M930 420L380 490" stroke="#DCD6CA" stroke-width="3" stroke-dasharray="9 11"/>
+<text x="60" y="470" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="32" fill="#C8372D" text-anchor="start" font-weight="600">August 2025, magnified</text>
+<path d="M200 640H1000" stroke="#2B2B2B" stroke-width="7"/>
+<circle cx="232.0" cy="640" r="15" fill="#2B2B2B"/>
+<text x="232.0" y="696" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="34" fill="#2B2B2B" text-anchor="middle" font-weight="600">11 Aug</text>
+<text x="232.0" y="736" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="29" fill="#6B6560" text-anchor="middle" font-weight="400">16,000 males released</text>
+<circle cx="616.0" cy="640" r="15" fill="#C8372D"/>
+<text x="616.0" y="696" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="34" fill="#C8372D" text-anchor="middle" font-weight="600">18 Aug</text>
+<text x="616.0" y="736" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="29" fill="#6B6560" text-anchor="middle" font-weight="400">Police raid</text>
+<circle cx="872.0" cy="640" r="15" fill="#C8372D"/>
+<text x="872.0" y="696" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="34" fill="#C8372D" text-anchor="middle" font-weight="600">22 Aug</text>
+<text x="872.0" y="736" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="29" fill="#6B6560" text-anchor="middle" font-weight="400">Shut down</text>
+<path d="M232.0 574H872.0" stroke="#C8372D" stroke-width="10"/>
+<path d="M232.0 558v32M872.0 558v32" stroke="#C8372D" stroke-width="10"/>
+<text x="552.0" y="540" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="40" fill="#C8372D" text-anchor="middle" font-weight="700">eleven days</text>
+<path d="M50 872H1150" stroke="#DCD6CA" stroke-width="3"/>
+<text x="50" y="924" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="31" fill="#6B6560" text-anchor="start" font-weight="400">The lower line covers eleven days. The upper line covers thirteen years.</text>
+<text x="50" y="964" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="29" fill="#6B6560" text-anchor="start" font-weight="400">They are not drawn to the same scale.</text>
+<text x="1183" y="963" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="27" fill="#6B6560" text-anchor="end">© kakrat.com</text></svg>

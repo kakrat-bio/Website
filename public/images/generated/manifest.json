@@ -415,6 +415,94 @@
     ],
     "fallback": "/images/generated/2026/the-unread-diary/cover/fallback.jpg"
   },
+  "2026/what-if-we-just-got-rid-of-mosquitoes/anopheles-stephensi": {
+    "key": "2026/what-if-we-just-got-rid-of-mosquitoes/anopheles-stephensi",
+    "width": 1600,
+    "height": 900,
+    "variants": [
+      {
+        "width": 480,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/anopheles-stephensi/480.webp"
+      },
+      {
+        "width": 768,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/anopheles-stephensi/768.webp"
+      },
+      {
+        "width": 1200,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/anopheles-stephensi/1200.webp"
+      },
+      {
+        "width": 1600,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/anopheles-stephensi/1600.webp"
+      }
+    ],
+    "fallback": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/anopheles-stephensi/fallback.jpg"
+  },
+  "2026/what-if-we-just-got-rid-of-mosquitoes/cover": {
+    "key": "2026/what-if-we-just-got-rid-of-mosquitoes/cover",
+    "width": 1600,
+    "height": 900,
+    "variants": [
+      {
+        "width": 480,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/cover/480.webp"
+      },
+      {
+        "width": 768,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/cover/768.webp"
+      },
+      {
+        "width": 1200,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/cover/1200.webp"
+      },
+      {
+        "width": 1600,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/cover/1600.webp"
+      }
+    ],
+    "fallback": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/cover/fallback.jpg"
+  },
+  "2026/what-if-we-just-got-rid-of-mosquitoes/coverage-and-experiment": {
+    "key": "2026/what-if-we-just-got-rid-of-mosquitoes/coverage-and-experiment",
+    "width": 1500,
+    "height": 844,
+    "variants": [
+      {
+        "width": 480,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/coverage-and-experiment/480.webp"
+      },
+      {
+        "width": 768,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/coverage-and-experiment/768.webp"
+      },
+      {
+        "width": 1200,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/coverage-and-experiment/1200.webp"
+      }
+    ],
+    "fallback": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/coverage-and-experiment/fallback.jpg"
+  },
+  "2026/what-if-we-just-got-rid-of-mosquitoes/tundra-summer": {
+    "key": "2026/what-if-we-just-got-rid-of-mosquitoes/tundra-summer",
+    "width": 1500,
+    "height": 844,
+    "variants": [
+      {
+        "width": 480,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/tundra-summer/480.webp"
+      },
+      {
+        "width": 768,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/tundra-summer/768.webp"
+      },
+      {
+        "width": 1200,
+        "path": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/tundra-summer/1200.webp"
+      }
+    ],
+    "fallback": "/images/generated/2026/what-if-we-just-got-rid-of-mosquitoes/tundra-summer/fallback.jpg"
+  },
   "2026/who-left-the-three-toes-in-the-stone/cover": {
     "key": "2026/who-left-the-three-toes-in-the-stone/cover",
     "width": 1672,

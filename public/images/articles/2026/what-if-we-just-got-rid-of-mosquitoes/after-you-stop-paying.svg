@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1390" width="1200" height="1390" stroke-linejoin="round" stroke-linecap="round">
+<rect width="1200" height="1390" fill="#F7F4EF"/>
+<text x="50" y="70" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="46" fill="#2B2B2B" text-anchor="start" font-weight="600" >What happens after you stop paying</text>
+<text x="50" y="124" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="34" fill="#6B6560" text-anchor="start" font-weight="400" >Each panel: mosquito numbers over time.</text>
+<text x="60" y="198" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="40" fill="#2B2B2B" text-anchor="start" font-weight="600" >Spraying</text>
+<text x="60" y="244" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="32" fill="#6B6560" text-anchor="start" font-weight="400" >Knock them down, they bounce back.</text>
+<path d="M60 400H980" stroke="#DCD6CA" stroke-width="4" fill="none"/>
+<path d="M60 282L118 388Q152 276 200 282L258 388Q292 276 340 282L398 388Q432 276 480 282L538 388Q572 276 620 282" stroke="#2B2B2B" stroke-width="7" fill="none" stroke-dasharray="22 16"/>
+<text x="60" y="548" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="40" fill="#82977D" text-anchor="start" font-weight="600" >Sterile-male releases</text>
+<text x="60" y="594" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="32" fill="#6B6560" text-anchor="start" font-weight="400" >Stop releasing and they return.</text>
+<path d="M60 750H980" stroke="#DCD6CA" stroke-width="4" fill="none"/>
+<path d="M60 632L130 632L138 652L208 652L216 672L286 672L294 692L364 692L372 712L442 712L450 732L560 732C620 732 660 632 980 628" stroke="#82977D" stroke-width="9" fill="none" stroke-dasharray="26 14"/>
+<path d="M130 796v-34m-11 11l11 -11l11 11" stroke="#82977D" stroke-width="6" fill="none"/>
+<path d="M208 796v-34m-11 11l11 -11l11 11" stroke="#82977D" stroke-width="6" fill="none"/>
+<path d="M286 796v-34m-11 11l11 -11l11 11" stroke="#82977D" stroke-width="6" fill="none"/>
+<path d="M364 796v-34m-11 11l11 -11l11 11" stroke="#82977D" stroke-width="6" fill="none"/>
+<path d="M442 796v-34m-11 11l11 -11l11 11" stroke="#82977D" stroke-width="6" fill="none"/>
+<path d="M560 796V648" stroke="#DCD6CA" stroke-width="4" stroke-dasharray="10 12" fill="none"/>
+<text x="620" y="846" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="32" fill="#6B6560" text-anchor="start" font-weight="400" >releases stop</text>
+<text x="124" y="846" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="32" fill="#82977D" text-anchor="start" font-weight="400" >each arrow = a release</text>
+<text x="60" y="928" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="40" fill="#C8372D" text-anchor="start" font-weight="600" >One gene-drive release</text>
+<text x="60" y="974" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="32" fill="#6B6560" text-anchor="start" font-weight="400" >Released once. They do not return.</text>
+<path d="M60 1130H980" stroke="#DCD6CA" stroke-width="4" fill="none"/>
+<path d="M60 1012C320 1022 390 1118 580 1118H980" stroke="#C8372D" stroke-width="11" fill="none"/>
+<path d="M68 1176v-34m-11 11l11 -11l11 11" stroke="#C8372D" stroke-width="7" fill="none"/>
+<circle cx="68" cy="1012" r="14" fill="#C8372D"/>
+<text x="102" y="1226" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="32" fill="#C8372D" text-anchor="start" font-weight="400" >one release, then nothing</text>
+<path d="M920 1274h52m-16-15l16 15l-16 15" stroke="#6B6560" stroke-width="4" fill="none"/>
+<text x="900" y="1286" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="34" fill="#6B6560" text-anchor="end" font-weight="400" >Time</text>
+<text x="50" y="1346" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="30" fill="#6B6560" text-anchor="start" font-weight="400" >Illustrative, not measured. The shapes show the idea, not real counts.</text>
+<text x="1182" y="1372" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="27" fill="#6B6560" text-anchor="end">© kakrat.com</text></svg>
