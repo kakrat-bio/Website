@@ -275,7 +275,7 @@ export function validatePitch(p: Record<string, unknown>): { ok: true; pitch: Re
   details.aiUse = aiUse;
 
   // Optional, unticked by default. Only a literal `true` counts as consent.
-  // The browser does the Buttondown sign-up itself (double opt-in); this just
+  // The browser does the newsletter sign-up itself (they confirm by email); this just
   // records the choice so it shows in /admin/pitches and the Pitches tab.
   details.newsletter = p.subscribe === true;
 

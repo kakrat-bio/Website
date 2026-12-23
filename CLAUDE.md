@@ -83,11 +83,6 @@ MDX content, no database/backend/auth. Read this before extending it.
   - `https://static.cloudflareinsights.com` (script-src) and
     `https://cloudflareinsights.com` (connect-src) allow Cloudflare Web
     Analytics, which Cloudflare injects automatically at the edge.
-  - `form-action` allows `https://buttondown.com` for the newsletter
-    sign-up form (`NewsletterSignup`), which posts straight to Buttondown.
-    `connect-src` also allows it, for the pitch form's optional "Also
-    subscribe me" box, which posts to the same endpoint with `fetch`
-    (`mode: "no-cors"`) after the pitch has been accepted.
   - `https://script.google.com` (connect-src) lets `SignupForm` send a
     copy of each sign-up (first name, email, page) to the "Kakrat
     subscribers" Google Sheet via an Apps Script web app
@@ -112,9 +107,9 @@ premature abstractions for them, but don't block them either:
 - **Interactive scientific visualizations:** should be isolated client
   components (e.g. an MDX component embedded in specific articles), not a
   site-wide rendering mode change.
-- **Newsletter:** not implemented in v1. When added, it should be a form
-  posting to a third-party provider (Buttondown, ConvertKit, etc.) or a
-  Cloudflare Pages Function — not a reason to add a database.
+- **Newsletter:** `functions/api/newsletter` + `/admin/newsletter`, delivered by
+  Brevo. Read `docs/OPERATIONS.md` ("Newsletter") before touching it. Never email
+  anyone who hasn't confirmed, and never send a newsletter without the owner's go.
 - **Comments, auth, or any user-generated content:** out of scope until
   explicitly requested; would be the first genuine reason to introduce a
   backend.

@@ -13,7 +13,9 @@ Everything for the site lives under **kakratkosh@gmail.com** (Google account,
 Cloudflare account, Search Console, Apps Script, Google Sheet), except:
 
 - GitHub repo: `kakrat-bio/Website` (public). Merging to `main` deploys.
-- Buttondown newsletter: account username `kakrat`.
+- Brevo (sends all of kakrat.com's email): signed up with the kakratkosh Google
+  account. Buttondown (username `kakrat`) was the newsletter service until Dec
+  2026 and is no longer used.
 
 In the Claude browser several Google accounts are signed in; kakratkosh is
 usually `/u/2/` (e.g. `script.google.com/u/2/…`, `mail.google.com/mail/u/2/`).
@@ -34,34 +36,62 @@ saleskoshkey@gmail.com is a different (KoshKey) account; don't use it for Kakrat
   `npm run build`, output `out`, production branch `main`.
 - Secrets in Pages → Settings → Variables and secrets (values never in git):
   `GITHUB_TOKEN`, `PUBLISH_SECRET` (publish tool), `COMMENTS_WEBHOOK_TOKEN`
-  (comment alerts, see below). D1 binding `COMMENTS_DB` → `kakrat-comments`.
+  (comment alerts, see below), `BREVO_API_KEY` (newsletter, see below). D1 binding `COMMENTS_DB` → `kakrat-comments`.
 - Cloudflare Web Analytics is on (cookie-free).
 
-## Newsletter sign-ups
+## Newsletter
 
-- The sign-up box (`src/components/article/NewsletterSignup.tsx` +
-  `SignupForm.tsx`) appears on home, about, archive, topic, tag, author and
-  article pages, with an optional **First name** field.
-- Each sign-up goes to **two places**:
-  1. **Buttondown** (form posts to its embed endpoint): sends the
-     confirmation email and handles unsubscribes. This is the **official
-     list**: only confirmed Buttondown subscribers receive newsletters.
-  2. **Google Sheet "Kakrat subscribers"** (kakratkosh Drive, sheet
-     "Sign-ups": Date IST, First name, Email, Page). It's a convenience copy,
-     and includes people who never confirmed. Sent by `navigator.sendBeacon`
-     to the Apps Script web app (`SIGNUP_SHEET_URL` in
-     `src/lib/seo/constants.ts`); duplicates are skipped.
-- The pitch form has its own **optional, unticked** "Also subscribe me" box.
-  Only when a writer ticks it does their browser post to the same two places
-  (Buttondown, so they still confirm by email, and the Sign-ups tab, page
-  shown as "/write-for-us (pitch form)"). Applicants are never added to the
-  list otherwise: a pitch is not consent to the newsletter.
-- Buttondown is on the **free plan** (up to 100 subscribers). Its new-subscriber
-  email notification is on. Subscriber names are only in the Sheet (Buttondown
-  metadata is a paid feature).
-- **Sending newsletters is manual.** RSS-to-email needs Buttondown Basic
-  ($9/mo); the owner hasn't bought it. Instead he gets a reminder email per new
-  article (below) and sends it from Buttondown → New email.
+Our own system since Dec 2026, because Buttondown's free plan stops at 100
+subscribers. **D1 is the list, Brevo is the postman.** Code:
+`functions/api/newsletter`, page `kakrat.com/admin/newsletter`.
+
+**Why Brevo.** Kakrat already had the account, and it already sends
+mail@kakrat.com. Real messages from Nov 2026 pass Gmail's checks (DKIM signed as
+kakrat.com, DMARC pass with policy `quarantine`), so no DNS change was needed.
+Newsletters must go out as Brevo *campaigns*; its rules keep the transactional
+API for things like confirmations. Free plan (Dec 2026): 300 emails a day for
+**everything**, including replies from mail@kakrat.com, with a small "Sent with
+Brevo" mark. Paid Starter from $9 a month removes the daily limit (5,000 emails
+a month, 500 contacts; about $17 for 10,000 and 1,500). Buying it is the owner's
+decision; after that raise `NEWSLETTER_DAILY_MAX` in Cloudflare.
+
+**Joining.** Sign-up box or the pitch form's optional box → `/api/newsletter`
+stores the address as `pending` and emails a link → the link opens
+`/newsletter/confirm`, which confirms → only then is the address (nothing else)
+copied to Brevo. Mistyped domains (gmil.com) are caught in the form. A reader
+gets at most 4 confirmation emails, 10 minutes apart. The browser also sends a
+copy to the sheet's **Sign-ups** tab; that is a log of who *asked*, never a
+mailing list. A pitch is not consent: applicants join only by ticking the box.
+
+**Leaving.** Every newsletter has an unsubscribe link and the one-click header,
+both handled by Brevo, which stops emailing that person at once. Brevo then
+tells `/api/newsletter/webhook`, which marks them `unsubscribed`, `bounced` or
+`complained` in D1. Nothing brings them back except confirming again themselves.
+To remove someone who writes in, use "Take someone off the list".
+
+**Sending** (`/admin/newsletter`; same password, asked for once per browser every
+30 days): write, save, send a test (required after every change), then send. It
+goes to confirmed readers only and nobody can get the same issue twice. At most
+240 a day (60 are left for confirmations and editors' mail); a longer list goes
+in parts, one press a day. If the last part drew too many bounces or spam
+reports the page warns before sending more. If Brevo doesn't answer clearly, press
+"Check with Brevo" and never resend by hand.
+
+**Staying out of spam.** No setup can promise the inbox. What we keep to:
+confirmed readers only; never import the sheet or a bought list; one From address
+(mail@kakrat.com); a steady rhythm, no sudden jumps in volume; spam reports under
+0.1% (Gmail acts at 0.3%); don't mail people who never confirmed. Gmail's
+Postmaster Tools can show the domain's standing if volume grows.
+
+**Setting it up (once).** 1. In Brevo: Settings → SMTP & API → make an API key.
+2. In Cloudflare Pages → Settings → Variables and secrets, add it as
+`BREVO_API_KEY` (Production). 3. If Brevo blocks unknown IP addresses for API
+keys (Settings → Security → Authorized IPs), switch that off for API keys:
+Cloudflare has no fixed address. 4. Deploy, then press "Connect Brevo" on
+`/admin/newsletter`. 5. Import the readers who confirmed at Buttondown.
+
+**Previews share the live D1 database**, so don't submit test sign-ups there.
+Tests (`tests/newsletter-functions.test.ts`) use a stand-in for Brevo.
 
 ## Google Apps Script ("Untitled project", account kakratkosh)
 
@@ -110,7 +140,8 @@ approved, taken down, published, unpublished, deleted…) across caws,
 comments, pitches and articles, newest at the bottom.
 3. **`checkNewArticles`** (hourly time trigger, made by `setupReminders`) →
    reads `https://kakrat.com/rss.xml` and emails a "send the newsletter"
-   reminder, with a ready-to-paste draft, once per new article.
+   reminder with a link to `/admin/newsletter`, once per new article (the
+   deployed script still says Buttondown until `Kakrat.gs` is replaced).
 
 **Two files in the Apps Script project** (since 23 Dec 2026): `Code.gs` there
 holds only the first five lines of `docs/apps-script/Code.gs` (`SHEET_ID` and

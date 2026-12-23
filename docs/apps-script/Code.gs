@@ -1,5 +1,5 @@
 // Kakrat newsletter sign-ups -> Google Sheet.
-// The kakrat.com sign-up box sends name + email + page here as well as to Buttondown.
+// The kakrat.com sign-up box sends name + email + page here as well as to /api/newsletter.
 const SHEET_ID = '1KCY4kxY_932RPGJhnRnmLDga3oyzJIGYymrGQFevQgY';
 // Shared with the kakrat.com comments function (Cloudflare secret COMMENTS_WEBHOOK_TOKEN).
 const COMMENT_TOKEN = 'REPLACE_WITH_COMMENTS_WEBHOOK_TOKEN'; // real value lives only in the Apps Script project + Cloudflare secret
@@ -388,8 +388,8 @@ function checkNewArticles() {
       subject: 'New on Kakrat: send the newsletter for "' + a.title + '"',
       htmlBody: '<p>A new article just went live:</p>' +
         '<p><a href="' + a.link + '"><strong>' + esc_(a.title) + '</strong></a><br>' + esc_(a.description) + '</p>' +
-        '<p><strong>To email your subscribers:</strong> open <a href="https://buttondown.com/emails/new">Buttondown, New email</a>, ' +
-        'paste the draft below, check it, and send.</p><hr>' +
+        '<p><strong>To email your subscribers:</strong> open <a href="https://kakrat.com/admin/newsletter">kakrat.com/admin/newsletter</a>, ' +
+        'tick the article, send yourself a test, and send.</p><hr>' +
         '<p><em>Subject:</em> ' + esc_(a.title) + '</p>' +
         '<p>' + esc_(a.description) + '</p><p><a href="' + a.link + '">Read it on Kakrat</a></p>',
     });

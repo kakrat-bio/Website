@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { TRACKS as RULE_TRACKS, RULES, payLine } from "@/lib/contributors/rules";
-import { NEWSLETTER_FORM_ACTION, SIGNUP_SHEET_URL } from "@/lib/seo/constants";
+import { subscribe as subscribeToNewsletter } from "@/lib/newsletter";
 
 /**
  * The pitch form on /write-for-us and /student-corner. Posts JSON to the
@@ -11,27 +11,10 @@ import { NEWSLETTER_FORM_ACTION, SIGNUP_SHEET_URL } from "@/lib/seo/constants";
  * the server's checks are the ones that count.
  *
  * Newsletter: an optional, unticked box. Only if the writer ticks it, and only
- * after the pitch is accepted by the server, the browser signs them up with
- * Buttondown (which sends its own confirmation email, so it stays double
- * opt-in) and copies the sign-up to the "Kakrat subscribers" Sheet, the same
- * two places SignupForm uses. Applicants are never subscribed otherwise.
+ * after the pitch is accepted by the server, the browser signs them up the same
+ * way as the sign-up box (they still confirm by email). Applicants are never
+ * subscribed otherwise.
  */
-function subscribeToNewsletter(email: string, firstName: string) {
-  try {
-    const body = new URLSearchParams({ email, first_name: firstName, embed: "1" });
-    // no-cors: Buttondown's embed endpoint is a plain form POST; we don't need its reply.
-    void fetch(NEWSLETTER_FORM_ACTION, { method: "POST", mode: "no-cors", body }).catch(() => {});
-    if (SIGNUP_SHEET_URL) {
-      navigator.sendBeacon(
-        SIGNUP_SHEET_URL,
-        new URLSearchParams({ email, name: firstName, page: `${window.location.pathname} (pitch form)` }),
-      );
-    }
-  } catch {
-    // Never let the newsletter step spoil a pitch that has already arrived.
-  }
-}
-
 type Track = "guest" | "student";
 
 const inputClass =
@@ -179,7 +162,13 @@ export function PitchForm({ defaultTrack }: { defaultTrack?: Track }) {
         if (data.field) setErrors({ [data.field]: data.error ?? "Please check this answer." });
         throw new Error(data.error || "Something went wrong. Please try again.");
       }
-      if (subscribe && !website) subscribeToNewsletter(val("email").trim(), val("name").trim().split(/\s+/)[0] ?? "");
+      // Not awaited: the newsletter step must never spoil a pitch that has already arrived.
+      if (subscribe && !website)
+        void subscribeToNewsletter({
+          email: val("email").trim(),
+          firstName: val("name").trim().split(/\s+/)[0] ?? "",
+          page: `${window.location.pathname} (pitch form)`,
+        });
       setSent(true);
       document.getElementById("pitch")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
@@ -203,7 +192,7 @@ export function PitchForm({ defaultTrack }: { defaultTrack?: Track }) {
         </p>
         {subscribe && (
           <p className="mt-2">
-            You also asked for the newsletter: look out for an email from Buttondown and click the link in it to
+            You also asked for the newsletter: look out for an email from Kakrat and press the link in it to
             confirm.
           </p>
         )}
