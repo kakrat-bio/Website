@@ -112,12 +112,16 @@ comments, pitches and articles, newest at the bottom.
    reads `https://kakrat.com/rss.xml` and emails a "send the newsletter"
    reminder, with a ready-to-paste draft, once per new article.
 
-**When `Code.gs` changes** (e.g. 23 Dec 2026, status history): paste it into
-the Apps Script editor keeping the real `COMMENT_TOKEN` line, Deploy → Manage
-deployments → edit → **New version**. Then, once: on `/admin/caws` press "Copy
-all caws to the sheet", and in the editor run `removeOldCawRowsFromComments`
-(it deletes the old "NEW CAW" rows that older versions put in the Comments
-tab without an ID; the caws are in the Caws tab by then).
+**Two files in the Apps Script project** (since 23 Dec 2026): `Code.gs` there
+holds only the first five lines of `docs/apps-script/Code.gs` (`SHEET_ID` and
+the real `COMMENT_TOKEN`); everything from `const FEED_URL` on lives in a
+second file, `Kakrat.gs`. Apps Script files share one scope, so it runs as one
+script. **When `Code.gs` here changes**: replace the contents of `Kakrat.gs`
+with this file from `const FEED_URL` on (never touch the token file), save,
+then Deploy → Manage deployments → edit → **New version** (version 6 on
+23 Dec 2026). On 23 Dec 2026 "Copy all caws to the sheet"
+(9 caws) and `removeOldCawRowsFromComments` (the old "NEW CAW" rows in the
+Comments tab) were both run once; run them again only if the sheet drifts.
 
 As of 29 Nov 2026 the spreadsheet had only the Sign-ups tab, so the deployed
 script was older than `Code.gs` here (no `pitchRow_`). Pitches and comments
