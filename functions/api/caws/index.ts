@@ -1,6 +1,6 @@
 // Cloudflare Pages Function — The Rookery (/rookery).
 //
-//   GET  /api/caws        → approved caws, newest first (public)
+//   GET  /api/caws        → approved caws, newest sent first (public)
 //   GET  /api/caws?id=12  → one approved caw (for its share page, /rookery/caw?id=12)
 //   POST /api/caws  → validate a caw and store it as "pending"
 //
@@ -232,10 +232,11 @@ export type PublicCaw = {
   has_photo: number;
   has_card: number;
   approved_at: string;
+  created_at: string;
 };
 
 const PUBLIC_COLUMNS = `id, name, about, body, profile_url, (photo IS NOT NULL AND photo <> '') AS has_photo,
-  (card IS NOT NULL AND card <> '') AS has_card, approved_at`;
+  (card IS NOT NULL AND card <> '') AS has_card, approved_at, created_at`;
 
 /** One approved caw, or null. Shared with ../../rookery/caw.ts (the share page). */
 export async function getApprovedCaw(db: D1Like, id: number): Promise<PublicCaw | null> {
@@ -255,7 +256,7 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
   await ensureCawsTable(env.COMMENTS_DB);
   const { results } = await env.COMMENTS_DB.prepare(
     `SELECT ${PUBLIC_COLUMNS} FROM caws WHERE status = 'approved'
-     ORDER BY approved_at DESC LIMIT 200`,
+     ORDER BY created_at DESC, id DESC LIMIT 200`,
   ).all<PublicCaw>();
   return json({ ok: true, caws: results }, 200, { "cache-control": "public, max-age=60" });
 }

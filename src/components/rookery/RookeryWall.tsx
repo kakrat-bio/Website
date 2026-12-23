@@ -18,7 +18,15 @@ export type Caw = {
   has_photo: number;
   has_card: number;
   approved_at: string;
+  created_at: string;
 };
+
+/** The day a caw was sent, in India time, e.g. "20 Dec 2026". */
+export function sentOn(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+}
 
 function linkLabel(url: string): string {
   try {
@@ -93,9 +101,15 @@ export function HouseCawItem() {
 }
 
 export function CawItem({ caw: c }: { caw: Caw }) {
+  const sent = c.created_at ? sentOn(c.created_at) : "";
   return (
     <li className="flex flex-col rounded-sm border border-line bg-surface p-5">
-      <p className="whitespace-pre-line break-words text-ink">{c.body}</p>
+      {sent && (
+        <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
+          <time dateTime={c.created_at}>{sent}</time>
+        </p>
+      )}
+      <p className={`${sent ? "mt-2 " : ""}whitespace-pre-line break-words text-ink`}>{c.body}</p>
       <Footer
         shareId={c.id}
         likeId={c.id}

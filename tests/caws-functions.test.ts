@@ -195,6 +195,19 @@ describe("The Rookery (caws)", () => {
   });
 });
 
+describe("Rookery wall order", () => {
+  it("shows the newest sent caw first, whatever order they were approved in, with its sent date", async () => {
+    const { post, admin, wall } = setup();
+    await post(validCaw());
+    await post(validCaw({ email: "b@example.org", name: "Second" }), "5.6.7.8");
+    await admin("POST", "", { id: 2, action: "approve" });
+    await admin("POST", "", { id: 1, action: "approve" });
+    const caws = await wall();
+    expect(caws.map((c) => c.id)).toEqual([2, 1]);
+    expect(typeof caws[0].created_at).toBe("string");
+  });
+});
+
 describe("Rookery: Google Sheet status history", () => {
   afterEach(() => {
     vi.unstubAllGlobals();

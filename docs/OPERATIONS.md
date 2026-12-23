@@ -172,6 +172,8 @@ All alerts go to **kakratkosh@gmail.com**.
   approve, take-down, edit or delete updates that row's Status and History
   (see the Apps Script section). Before 23 Dec 2026 caws were logged in the
   Comments tab with no ID, so their Status there never changed.
+- The wall shows caws newest sent first (Kakrat's own caw stays pinned on
+  top), each with the date it was sent, in India time.
 - Each caw (Kakrat's own too) has a heart, like articles (see Hearts).
 - Writers' emails are stored in D1 only and never shown publicly.
 - **Sharing a caw.** Every caw (Kakrat's pinned one too) has a Share button.
