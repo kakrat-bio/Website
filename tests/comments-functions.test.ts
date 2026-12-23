@@ -156,6 +156,32 @@ describe("moderation API", () => {
   });
 });
 
+describe("editing a comment", () => {
+  const add = () =>
+    onRequestPost({ request: post({ slug: "real-article", name: "A", body: "This are nice" }), env } as never);
+  const edit = (id: number, body: unknown, secret?: string) =>
+    adminPost({ request: admin("POST", "", { id, action: "edit", body }, secret), env } as never);
+
+  it("changes the text and leaves the status alone", async () => {
+    await add();
+    expect((await edit(1, "  This is nice.  ")).status).toBe(200);
+    expect(db.prepare("SELECT body, status, name FROM comments WHERE id = 1").get()).toEqual({
+      body: "This is nice.",
+      status: "pending",
+      name: "A",
+    });
+  });
+
+  it("refuses empty or overlong text, missing comments and a wrong password", async () => {
+    await add();
+    expect((await edit(1, "   ")).status).toBe(400);
+    expect((await edit(1, "x".repeat(3001))).status).toBe(400);
+    expect((await edit(99, "Hi")).status).toBe(404);
+    expect((await edit(1, "Hi", "wrong")).status).toBe(401);
+    expect(db.prepare("SELECT body FROM comments WHERE id = 1").get()).toEqual({ body: "This are nice" });
+  });
+});
+
 describe("Google Sheet sync", () => {
   afterEach(() => {
     vi.unstubAllGlobals();

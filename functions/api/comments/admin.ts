@@ -1,8 +1,10 @@
 // Cloudflare Pages Function — comment moderation API for /admin/comments.
 //
 //   GET  /api/comments/admin?status=pending|approved|rejected  → comments incl. email
-//   POST /api/comments/admin  { id, action: "approve" | "reject" | "delete" }
-//                             (also updates the comment's Status in the Google Sheet)
+//   POST /api/comments/admin  { id, action: "approve" | "reject" | "delete" | "edit", body? }
+//                             (also updates the comment's Status in the Google Sheet;
+//                             "edit" changes the text only, never the status, and the
+//                             sheet's Text column keeps the reader's original wording)
 //
 // Authenticated with `Authorization: Bearer <secret>`, where the secret is
 // COMMENTS_ADMIN_SECRET if set, otherwise the existing PUBLISH_SECRET.
@@ -65,6 +67,8 @@ async function replyIds(db: D1Like, id: number): Promise<number[]> {
 const STATUSES = ["pending", "approved", "rejected"] as const;
 type Status = (typeof STATUSES)[number];
 
+const MAX_BODY = 3000; // same limit as the public form in ./index.ts
+
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -113,7 +117,7 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
   const denied = authorize(request, env);
   if (denied) return denied;
 
-  let payload: { id?: unknown; action?: unknown };
+  let payload: { id?: unknown; action?: unknown; body?: unknown };
   try {
     payload = await request.json();
   } catch {
@@ -160,6 +164,15 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
           ? "taken down (unpublished)"
           : "rejected";
     await sync([id, ...replies], action === "approve" ? "approved" : "rejected", replies.length ? `${what}, with its replies` : what);
+    return json({ ok: true });
+  }
+  if (action === "edit") {
+    if (!before) return json({ ok: false, error: "That comment no longer exists." }, 404);
+    const body = typeof payload.body === "string" ? payload.body.trim() : "";
+    if (!body || body.length > MAX_BODY)
+      return json({ ok: false, error: `The comment can't be empty or over ${MAX_BODY} characters.` }, 400);
+    await db.prepare(`UPDATE comments SET body = ? WHERE id = ?`).bind(body, id).run();
+    await sync([id], before.status, "wording edited");
     return json({ ok: true });
   }
   if (action === "delete") {

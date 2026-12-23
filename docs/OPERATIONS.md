@@ -134,7 +134,9 @@ All alerts go to **kakratkosh@gmail.com**.
 ## Comments
 
 - Moderated: every comment waits as "pending" at `kakrat.com/admin/comments`
-  (admin password, which only the owner has).
+  (admin password, which only the owner has). **Edit** there changes the
+  wording only; the sheet's Text column keeps the original and History says
+  "wording edited".
 - New-comment alert: the comments Pages Function calls the Apps Script when
   `COMMENTS_WEBHOOK_TOKEN` is set (Resend path is a fallback that isn't
   configured).
