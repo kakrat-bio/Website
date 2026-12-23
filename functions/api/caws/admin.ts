@@ -2,10 +2,16 @@
 //
 //   GET  /api/caws/admin?status=pending|approved|rejected → caws (with photos)
 //   POST /api/caws/admin { id, action: "approve" | "reject" | "reset" | "delete" | "edit" | "card", ... }
+//   POST /api/caws/admin { action: "sheet" } → copies every caw to the Google Sheet
 //
 // "card" stores the caw's share picture (a 1200x630 JPEG data URL drawn by
 // /admin/caws in the editor's browser, src/lib/rookery/card.ts). An edit clears
 // the card, and the admin page draws a new one straight after.
+//
+// "sheet" copies every caw (all statuses) to the Caws tab of the "Kakrat subscribers" Google
+// Sheet, adding missing rows and correcting any Status that doesn't match the site. Every other
+// action (approve, take down, reject, back to pending, edit, delete) also updates that caw's row
+// and adds a line to its History and to the sheet's Log tab (sendToSheet in ./index.ts).
 //
 // "edit" saves changes to name, about, body and profileUrl (and can drop the
 // photo with removePhoto: true) before or after approval. Approving never
@@ -13,10 +19,31 @@
 // <secret>`, where the secret is COMMENTS_ADMIN_SECRET if set, otherwise
 // PUBLISH_SECRET.
 
-import { clean, cleanProfileUrl, ensureCawsTable, json, wordCount, type D1Like } from "./index";
+import { cawSheetFields, clean, cleanProfileUrl, ensureCawsTable, json, sendToSheet, wordCount, type D1Like } from "./index";
 
-type Env = { COMMENTS_DB?: D1Like; COMMENTS_ADMIN_SECRET?: string; PUBLISH_SECRET?: string };
-type PagesContext = { request: Request; env: Env };
+type Env = {
+  COMMENTS_DB?: D1Like;
+  COMMENTS_ADMIN_SECRET?: string;
+  PUBLISH_SECRET?: string;
+  COMMENTS_WEBHOOK_TOKEN?: string;
+  COMMENTS_WEBHOOK_URL?: string;
+};
+type PagesContext = { request: Request; env: Env; waitUntil?: (promise: Promise<unknown>) => void };
+
+/** Who changed it, as the sheet records it. The admin pages share one password, so it's the page. */
+export const SHEET_BY = "editor at kakrat.com/admin/caws";
+
+type CawRow = {
+  id: number;
+  name: string;
+  email: string;
+  about: string;
+  body: string;
+  profile_url: string | null;
+  photo: string | null;
+  status: string;
+  created_at: string;
+};
 
 // A 1200x630 JPEG at quality 0.88 is about 80 to 150 KB; base64 adds a third.
 export const CARD_MAX_CHARS = 600_000;
@@ -60,7 +87,7 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
   return json({ ok: true, caws: results });
 }
 
-export async function onRequestPost({ request, env }: PagesContext): Promise<Response> {
+export async function onRequestPost({ request, env, waitUntil }: PagesContext): Promise<Response> {
   const denied = authorize(request, env);
   if (denied) return denied;
 
@@ -72,16 +99,51 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
   }
   const id = Number(payload.id);
   const action = String(payload.action ?? "");
-  if (!Number.isInteger(id) || id <= 0) return json({ ok: false, error: "Invalid caw." }, 400);
-
   const db = env.COMMENTS_DB!;
   await ensureCawsTable(db);
+
+  if (action === "sheet") {
+    const { results } = await db
+      .prepare(`SELECT id, name, email, about, body, profile_url, photo, status, created_at FROM caws ORDER BY id`)
+      .all<CawRow>();
+    const rows = results.map((c) => ({ id: c.id, status: c.status, ...cawSheetFields(c) }));
+    await sendToSheet(env, { type: "cawsync", rows: JSON.stringify(rows), by: SHEET_BY });
+    return json({ ok: true, count: rows.length });
+  }
+
+  if (!Number.isInteger(id) || id <= 0) return json({ ok: false, error: "Invalid caw." }, 400);
+
+  const before = await db
+    .prepare(`SELECT id, name, email, about, body, profile_url, photo, status, created_at FROM caws WHERE id = ?`)
+    .bind(id)
+    .first<CawRow>();
+  // Records the change on the caw's row in the sheet (after the reply, where the platform allows).
+  const record = async (status: string, what: string) => {
+    const after = action === "delete" ? null : await db
+      .prepare(`SELECT id, name, email, about, body, profile_url, photo, status, created_at FROM caws WHERE id = ?`)
+      .bind(id)
+      .first<CawRow>();
+    const c = after ?? before;
+    if (!c) return;
+    const done = sendToSheet(env, {
+      type: "status",
+      kind: "caw",
+      ids: String(id),
+      status,
+      action: what,
+      by: SHEET_BY,
+      ...cawSheetFields(c),
+    });
+    if (waitUntil) waitUntil(done);
+    else await done;
+  };
 
   if (action === "approve") {
     await db
       .prepare(`UPDATE caws SET status = 'approved', approved_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`)
       .bind(id)
       .run();
+    await record("approved", "approved and published");
     return json({ ok: true });
   }
   if (action === "reject" || action === "reset") {
@@ -89,10 +151,14 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
       .prepare(`UPDATE caws SET status = ?, approved_at = NULL WHERE id = ?`)
       .bind(action === "reject" ? "rejected" : "pending", id)
       .run();
+    const what =
+      action === "reset" ? "moved back to pending" : before?.status === "approved" ? "taken down (unpublished)" : "rejected";
+    await record(action === "reject" ? "rejected" : "pending", what);
     return json({ ok: true });
   }
   if (action === "delete") {
     await db.prepare(`DELETE FROM caws WHERE id = ?`).bind(id).run();
+    await record("deleted", before?.status === "approved" ? "deleted (was published)" : "deleted");
     return json({ ok: true });
   }
   if (action === "edit") {
@@ -109,6 +175,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
       )
       .bind(name, about, body, profileUrl || null, id)
       .run();
+    await record(before?.status ?? "pending", payload.removePhoto === true ? "edited (photo removed)" : "edited");
     return json({ ok: true });
   }
   if (action === "card") {

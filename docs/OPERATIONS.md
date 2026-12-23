@@ -5,7 +5,7 @@ aren't obvious from the code. **Read this before changing anything to do with
 subscribers, comments, notifications, Google, Cloudflare or publishing.**
 Update it whenever one of these changes.
 
-Last updated: 21 Nov 2026.
+Last updated: 23 Dec 2026.
 
 ## Accounts
 
@@ -85,15 +85,39 @@ It does these things:
    are not logged there. The log is a copy: approving still happens at
    `/admin/comments`.
 4. **`doPost` with `type=pitch`** → a row in the **Pitches** tab (see below).
-5. **`doPost` with `type=status`** (same token; `kind` = `comment` or
-   `pitch`, `ids`, `status`) → `statusUpdate_` finds each row by its
-   **Comment ID** / **Pitch ID** column and rewrites its **Status** cell.
-   Sent by `/api/comments/admin` (approved, rejected, deleted; a reject or
-   delete includes the replies) and `/api/pitches/admin` (shortlisted,
-   declined, new, deleted). Rows without an ID are never touched.
+5. **`doPost` with `type=status`** (same token; `kind` = `caw`, `comment` or
+   `pitch`, `ids`, `status`, `action`, `by`) → `statusUpdate_` finds each row
+   by its **Caw ID** / **Comment ID** / **Pitch ID** column, rewrites its
+   **Status**, sets **Last change (IST)** and adds a line to its **History**
+   cell (what happened, when, by whom), and adds a row to the **Log** tab.
+   Sent by `/api/caws/admin` (approved and published, taken down, rejected,
+   moved back to pending, edited, deleted), `/api/comments/admin` (approved,
+   taken down, rejected, deleted; a reject or delete includes the replies) and
+   `/api/pitches/admin` (shortlisted, declined, moved back to new, deleted).
+   "By" is the admin page that did it (they share one password, so there is
+   no person's name); new items say "reader/writer, via the … form".
+6. **`doPost` with `type=caw`** → a new caw's row in the **Caws** tab;
+   **`type=cawsync`** → "Copy all caws to the sheet" on `/admin/caws` adds any
+   missing caw and corrects any Status that doesn't match the site.
+7. **Articles** → each hourly `checkNewArticles` run also reads
+   `kakrat.com/sitemap.xml`: an article that appears is logged as
+   "published", one that disappears as "unpublished", in the **Articles** tab
+   (with History) and the **Log** tab. The time is when the hourly check saw
+   it, so up to an hour after the merge.
+
+**The Log tab** is the one place that lists every change (received,
+approved, taken down, published, unpublished, deleted…) across caws,
+comments, pitches and articles, newest at the bottom.
 3. **`checkNewArticles`** (hourly time trigger, made by `setupReminders`) →
    reads `https://kakrat.com/rss.xml` and emails a "send the newsletter"
    reminder, with a ready-to-paste draft, once per new article.
+
+**When `Code.gs` changes** (e.g. 23 Dec 2026, status history): paste it into
+the Apps Script editor keeping the real `COMMENT_TOKEN` line, Deploy → Manage
+deployments → edit → **New version**. Then, once: on `/admin/caws` press "Copy
+all caws to the sheet", and in the editor run `removeOldCawRowsFromComments`
+(it deletes the old "NEW CAW" rows that older versions put in the Comments
+tab without an ID; the caws are in the Caws tab by then).
 
 As of 29 Nov 2026 the spreadsheet had only the Sign-ups tab, so the deployed
 script was older than `Code.gs` here (no `pitchRow_`). Pitches and comments
@@ -143,8 +167,14 @@ All alerts go to **kakratkosh@gmail.com**.
 - Moderate at `kakrat.com/admin/caws`, same password as `/admin/comments`.
 - Email alert: each new caw goes to the Apps Script as `type=comment`, so it
   arrives at kakratkosh@gmail.com as "New comment on Kakrat: NEW CAW for The
-  Rookery". Caws are not copied to the Google Sheet (that would need a new
-  Apps Script branch).
+  Rookery". It is also copied to the **Caws** tab of the "Kakrat subscribers"
+  sheet (`type=caw`, the writer's address as `writerEmail`), and every
+  approve, take-down, edit or delete updates that row's Status and History
+  (see the Apps Script section). Before 23 Dec 2026 caws were logged in the
+  Comments tab with no ID, so their Status there never changed.
+- The wall shows caws newest sent first (Kakrat's own caw stays pinned on
+  top), each with the date it was sent, in India time.
+- Each caw (Kakrat's own too) has a heart, like articles (see Hearts).
 - Writers' emails are stored in D1 only and never shown publicly.
 - **Sharing a caw.** Every caw (Kakrat's pinned one too) has a Share button.
   It shares `kakrat.com/rookery/caw?id=N`, a static page
@@ -169,7 +199,9 @@ All alerts go to **kakratkosh@gmail.com**.
 ## Hearts (likes)
 
 - A heart with a count sits next to every article title (article page and
-  every article card). Code: `functions/api/likes` (GET all counts, POST one
+  every article card), and next to the Share button on every Rookery caw.
+  A caw's count is stored under the key `caw:<id>` (`caw:kakrat` for
+  Kakrat's own caw); only approved caws can be hearted. Code: `functions/api/likes` (GET all counts, POST one
   heart) and `src/components/article/LikeButton.tsx`.
 - Stored in the D1 database `COMMENTS_DB` (`kakrat-comments`), tables `likes`
   and `like_events` (made on first use; schema in `migrations/likes`).

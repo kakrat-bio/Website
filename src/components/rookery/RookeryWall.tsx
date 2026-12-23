@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LikeButton } from "@/components/article/LikeButton";
 import { ShareButton } from "@/components/article/ShareButton";
 import { HOUSE_CAW } from "@/lib/rookery/house";
 import { initials } from "@/lib/rookery/card";
@@ -17,7 +18,15 @@ export type Caw = {
   has_photo: number;
   has_card: number;
   approved_at: string;
+  created_at: string;
 };
+
+/** The day a caw was sent, in India time, e.g. "20 Dec 2026". */
+export function sentOn(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+}
 
 function linkLabel(url: string): string {
   try {
@@ -34,6 +43,7 @@ export function cawShareUrl(id: number | string): string {
 
 function Footer({
   shareId,
+  likeId,
   name,
   photo,
   about,
@@ -41,6 +51,7 @@ function Footer({
   image,
 }: {
   shareId: number | string;
+  likeId: number | "kakrat";
   name: string;
   photo: string | null;
   about: string;
@@ -71,7 +82,8 @@ function Footer({
           )}
         </p>
       </div>
-      <div className="shrink-0 self-end">
+      <div className="flex shrink-0 items-center gap-1 self-end">
+        <LikeButton cawId={likeId} size="medium" />
         <ShareButton url={cawShareUrl(shareId)} title={`${name} on The Rookery, Kakrat`} label={`Share ${name}'s caw`} image={image} small />
       </div>
     </div>
@@ -83,17 +95,24 @@ export function HouseCawItem() {
     <li className="flex flex-col rounded-sm border border-line bg-surface p-5">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">From Kakrat</p>
       <p className="mt-2 whitespace-pre-line break-words text-ink">{HOUSE_CAW.body}</p>
-      <Footer shareId={HOUSE_CAW.id} name={HOUSE_CAW.name} photo={HOUSE_CAW.photo} about={HOUSE_CAW.about} image={HOUSE_CAW.card} />
+      <Footer shareId={HOUSE_CAW.id} likeId={HOUSE_CAW.id} name={HOUSE_CAW.name} photo={HOUSE_CAW.photo} about={HOUSE_CAW.about} image={HOUSE_CAW.card} />
     </li>
   );
 }
 
 export function CawItem({ caw: c }: { caw: Caw }) {
+  const sent = c.created_at ? sentOn(c.created_at) : "";
   return (
     <li className="flex flex-col rounded-sm border border-line bg-surface p-5">
-      <p className="whitespace-pre-line break-words text-ink">{c.body}</p>
+      {sent && (
+        <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
+          <time dateTime={c.created_at}>{sent}</time>
+        </p>
+      )}
+      <p className={`${sent ? "mt-2 " : ""}whitespace-pre-line break-words text-ink`}>{c.body}</p>
       <Footer
         shareId={c.id}
+        likeId={c.id}
         name={c.name}
         photo={c.has_photo ? `/api/caws/photo?id=${c.id}` : null}
         about={c.about}

@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { onRequestGet, onRequestPost, validateCaw } from "../functions/api/caws/index";
 import { onRequestGet as adminGet, onRequestPost as adminPost } from "../functions/api/caws/admin";
@@ -192,5 +192,81 @@ describe("The Rookery (caws)", () => {
     expect(d.length).toBeLessThanOrEqual(203);
     expect(d.endsWith("…”")).toBe(true);
     expect(shareDescription("Short and sweet.")).toBe("“Short and sweet.”");
+  });
+});
+
+describe("Rookery wall order", () => {
+  it("shows the newest sent caw first, whatever order they were approved in, with its sent date", async () => {
+    const { post, admin, wall } = setup();
+    await post(validCaw());
+    await post(validCaw({ email: "b@example.org", name: "Second" }), "5.6.7.8");
+    await admin("POST", "", { id: 2, action: "approve" });
+    await admin("POST", "", { id: 1, action: "approve" });
+    const caws = await wall();
+    expect(caws.map((c) => c.id)).toEqual([2, 1]);
+    expect(typeof caws[0].created_at).toBe("string");
+  });
+});
+
+describe("Rookery: Google Sheet status history", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function capture(env: Record<string, unknown>) {
+    const sent: URLSearchParams[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      expect(url.startsWith("https://script.google.com/")).toBe(true);
+      sent.push(new URLSearchParams(String(init.body)));
+      return new Response("ok");
+    });
+    env.COMMENTS_WEBHOOK_TOKEN = "tok";
+    return sent;
+  }
+
+  it("copies a new caw to the Caws tab without an `email` field", async () => {
+    const { env, post } = setup();
+    const sent = capture(env);
+    await post(validCaw());
+    const row = sent.find((x) => x.get("type") === "caw")!;
+    expect(row.get("id")).toBe("1");
+    expect(row.get("writerEmail")).toBe("asha@example.org");
+    expect(row.get("photo")).toBe("yes");
+    expect(row.has("email")).toBe(false);
+  });
+
+  it("records approve, take down, edit and delete, with who did it", async () => {
+    const { env, post, admin } = setup();
+    await post(validCaw());
+    const sent = capture(env);
+    await admin("POST", "", { id: 1, action: "approve" });
+    await admin("POST", "", { id: 1, action: "edit", name: "Asha R", about: "BA, Pune", body: words(30), profileUrl: "" });
+    await admin("POST", "", { id: 1, action: "reject" });
+    await admin("POST", "", { id: 1, action: "delete" });
+    expect(sent.map((x) => [x.get("type"), x.get("kind"), x.get("ids"), x.get("status"), x.get("action"), x.get("by")])).toEqual([
+      ["status", "caw", "1", "approved", "approved and published", "editor at kakrat.com/admin/caws"],
+      ["status", "caw", "1", "approved", "edited", "editor at kakrat.com/admin/caws"],
+      ["status", "caw", "1", "rejected", "taken down (unpublished)", "editor at kakrat.com/admin/caws"],
+      ["status", "caw", "1", "deleted", "deleted", "editor at kakrat.com/admin/caws"],
+    ]);
+    expect(sent[1].get("name")).toBe("Asha R");
+    expect(sent.every((x) => !x.has("email"))).toBe(true);
+  });
+
+  it("copies every caw to the sheet on request", async () => {
+    const { env, post, admin } = setup();
+    await post(validCaw());
+    await post(validCaw({ email: "b@example.org" }), "5.6.7.8");
+    await admin("POST", "", { id: 2, action: "approve" });
+    const sent = capture(env);
+    const res = await admin("POST", "", { action: "sheet" });
+    expect(await res.json()).toEqual({ ok: true, count: 2 });
+    expect(sent).toHaveLength(1);
+    expect(sent[0].get("type")).toBe("cawsync");
+    const rows = JSON.parse(sent[0].get("rows")!) as { id: number; status: string }[];
+    expect(rows.map((r) => [r.id, r.status])).toEqual([
+      [1, "pending"],
+      [2, "approved"],
+    ]);
   });
 });

@@ -147,6 +147,8 @@ export function CawsAdmin() {
   const [caws, setCaws] = useState<Caw[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async (status: Status, key: string) => {
@@ -220,6 +222,27 @@ export function CawsAdmin() {
     }
   }
 
+  /** Copies every caw (all tabs) to the Caws tab of the "Kakrat subscribers" Google Sheet. */
+  async function copyToSheet() {
+    setError(null);
+    setNote(null);
+    setSyncing(true);
+    try {
+      const res = await fetch("/api/caws/admin", {
+        method: "POST",
+        headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+        body: JSON.stringify({ action: "sheet" }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; count?: number };
+      if (!res.ok || !data.ok) throw new Error(data.error || "Couldn't copy the caws to the sheet.");
+      setNote(`Sent all ${data.count} caws to the sheet's Caws tab. Missing rows are added and any wrong Status is corrected.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't copy the caws to the sheet.");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   async function makeMissingCards() {
     const missing = caws.filter((c) => !c.has_card);
     setError(null);
@@ -289,6 +312,14 @@ export function CawsAdmin() {
           Make share cards ({caws.filter((c) => !c.has_card).length} missing)
         </button>
       )}
+      <p className="mt-4 text-xs text-ink-muted">
+        Every approve, take-down, edit and delete is also recorded in the &quot;Kakrat subscribers&quot; Google Sheet
+        (Caws tab, with its History, and the Log tab).{" "}
+        <button type="button" disabled={syncing} onClick={copyToSheet} className="underline underline-offset-2 hover:text-ink disabled:opacity-50">
+          {syncing ? "Copying…" : "Copy all caws to the sheet"}
+        </button>
+      </p>
+      {note && <p className="mt-2 text-sm text-ink-muted">{note}</p>}
       {error && <p className="mt-4 text-sm text-accent">{error}</p>}
       {loading && <p className="mt-6 text-sm text-ink-muted">Loading…</p>}
       {!loading && caws.length === 0 && <p className="mt-6 text-sm text-ink-muted">No {tab} caws right now.</p>}
