@@ -143,7 +143,55 @@ export function validateCaw(p: Record<string, unknown>): { ok: true; caw: NewCaw
   return { ok: true, caw: { name, email, about, body, profileUrl, photo } };
 }
 
-async function notifyCaw(env: Env, c: NewCaw): Promise<void> {
+/**
+ * Sends a caw's details to the Apps Script's Caws tab ("Kakrat subscribers" sheet). `type: "caw"`
+ * adds a new caw; `type: "status"` records a change (approve, take down, edit, delete) on its row,
+ * with who did it, in the row's History cell and the Log tab. The writer's address travels as
+ * `writerEmail`, never `email`, so an older script ignores it instead of filing a sign-up.
+ * Never throws: the sheet is a copy, and a problem there must not stop moderation.
+ */
+export async function sendToSheet(
+  env: { COMMENTS_WEBHOOK_TOKEN?: string; COMMENTS_WEBHOOK_URL?: string },
+  fields: Record<string, string>,
+): Promise<void> {
+  if (!env.COMMENTS_WEBHOOK_TOKEN) return;
+  try {
+    const res = await fetch(env.COMMENTS_WEBHOOK_URL || DEFAULT_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ ...fields, token: env.COMMENTS_WEBHOOK_TOKEN }).toString(),
+      redirect: "manual",
+    });
+    if (res.status >= 400) console.error(JSON.stringify({ message: "caw sheet sync failed", status: res.status }));
+  } catch (error) {
+    console.error(JSON.stringify({ message: "caw sheet sync error", error: String(error) }));
+  }
+}
+
+/** A caw row's details for the sheet (see sendToSheet). */
+export function cawSheetFields(c: {
+  name: string;
+  about: string;
+  body: string;
+  profile_url?: string | null;
+  profileUrl?: string;
+  photo?: string | null;
+  email: string;
+  created_at?: string;
+}): Record<string, string> {
+  return {
+    name: c.name,
+    about: c.about,
+    body: c.body,
+    link: c.profile_url ?? c.profileUrl ?? "",
+    photo: c.photo ? "yes" : "no",
+    writerEmail: c.email,
+    created: c.created_at ?? "",
+  };
+}
+
+async function notifyCaw(env: Env, c: NewCaw, id: number | undefined): Promise<void> {
+  if (id) await sendToSheet(env, { type: "caw", id: String(id), ...cawSheetFields(c) });
   if (!env.COMMENTS_WEBHOOK_TOKEN) return;
   try {
     const res = await fetch(env.COMMENTS_WEBHOOK_URL || DEFAULT_WEBHOOK_URL, {
@@ -253,12 +301,12 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
       return json({ ok: false, error: "Several caws have come from here in the last hour. Please try again later." }, 429);
   }
 
-  await db
+  const inserted = await db
     .prepare(`INSERT INTO caws (name, email, about, body, profile_url, photo, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?)`)
     .bind(c.name, c.email, c.about, c.body, c.profileUrl || null, c.photo || null, ipHash)
     .run();
 
-  const alert = notifyCaw(env, c);
+  const alert = notifyCaw(env, c, inserted.meta.last_row_id);
   if (waitUntil) waitUntil(alert);
   else await alert;
 

@@ -29,7 +29,11 @@ type PagesContext = { request: Request; env: Env; waitUntil?: (promise: Promise<
 const DEFAULT_WEBHOOK_URL =
   "https://script.google.com/macros/s/AKfycbybscPtWujVIva3bs5W5eymVH9Zb9OHlD_GGi-4HnpIbELacgqiph5JSmvQZ00i4XVP/exec";
 
-async function syncSheetStatus(env: Env, ids: number[], status: string): Promise<void> {
+// The admin pages share one password, so the sheet records the page as who did it.
+const SHEET_BY = "editor at kakrat.com/admin/comments";
+
+// `action` and `by` go into the row's History cell and the sheet's Log tab (Apps Script statusUpdate_).
+async function syncSheetStatus(env: Env, ids: number[], status: string, action: string, title: string): Promise<void> {
   if (!env.COMMENTS_WEBHOOK_TOKEN || ids.length === 0) return;
   try {
     const res = await fetch(env.COMMENTS_WEBHOOK_URL || DEFAULT_WEBHOOK_URL, {
@@ -41,6 +45,9 @@ async function syncSheetStatus(env: Env, ids: number[], status: string): Promise
         kind: "comment",
         ids: ids.join(","),
         status,
+        action,
+        by: SHEET_BY,
+        title,
       }).toString(),
       redirect: "manual",
     });
@@ -117,8 +124,14 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
   if (!Number.isInteger(id) || id <= 0) return json({ ok: false, error: "Invalid comment." }, 400);
 
   const db = env.COMMENTS_DB!;
-  const sync = async (ids: number[], status: string) => {
-    const done = syncSheetStatus(env, ids, status);
+  const { results: found } = await db
+    .prepare(`SELECT name, slug, status FROM comments WHERE id = ?`)
+    .bind(id)
+    .all<{ name: string; slug: string; status: string }>();
+  const before = found[0];
+  const title = before ? `${before.name} on ${before.slug}` : "";
+  const sync = async (ids: number[], status: string, what: string) => {
+    const done = syncSheetStatus(env, ids, status, what, title);
     if (waitUntil) waitUntil(done);
     else await done;
   };
@@ -140,14 +153,20 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
         .bind(id)
         .run();
     }
-    await sync([id, ...replies], action === "approve" ? "approved" : "rejected");
+    const what =
+      action === "approve"
+        ? "approved and published"
+        : before?.status === "approved"
+          ? "taken down (unpublished)"
+          : "rejected";
+    await sync([id, ...replies], action === "approve" ? "approved" : "rejected", replies.length ? `${what}, with its replies` : what);
     return json({ ok: true });
   }
   if (action === "delete") {
     const replies = await replyIds(db, id);
     await db.prepare(`DELETE FROM comments WHERE parent_id = ?`).bind(id).run();
     await db.prepare(`DELETE FROM comments WHERE id = ?`).bind(id).run();
-    await sync([id, ...replies], "deleted");
+    await sync([id, ...replies], "deleted", replies.length ? "deleted, with its replies" : "deleted");
     return json({ ok: true });
   }
   return json({ ok: false, error: "Invalid action." }, 400);

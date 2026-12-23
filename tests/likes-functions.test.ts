@@ -102,6 +102,38 @@ describe("likes API", () => {
     expect(total).toBe(GLOBAL_MAX);
   });
 
+  it("hearts an approved caw under caw:<id>, and Kakrat's own caw", async () => {
+    db.exec(`CREATE TABLE caws (id INTEGER PRIMARY KEY, status TEXT)`);
+    db.exec(`INSERT INTO caws (id, status) VALUES (3, 'approved'), (4, 'pending')`);
+    const likeCaw = (caw: unknown) =>
+      onRequestPost({
+        request: new Request("https://kakrat.com/api/likes", {
+          method: "POST",
+          headers: { "content-type": "application/json", "cf-connecting-ip": "1.2.3.4" },
+          body: JSON.stringify({ caw }),
+        }),
+        env,
+      } as never);
+    expect(await (await likeCaw(3)).json()).toEqual({ ok: true, count: 1 });
+    expect(await (await likeCaw("kakrat")).json()).toEqual({ ok: true, count: 1 });
+    expect((await likeCaw(4)).status).toBe(400); // pending, not on the wall
+    expect((await likeCaw(99)).status).toBe(400);
+    expect((await likeCaw("3; DROP TABLE likes")).status).toBe(400);
+    expect(await counts()).toEqual({ "caw:3": 1, "caw:kakrat": 1 });
+  });
+
+  it("refuses caw hearts before the Rookery has any caws", async () => {
+    const res = await onRequestPost({
+      request: new Request("https://kakrat.com/api/likes", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ caw: 1 }),
+      }),
+      env,
+    } as never);
+    expect(res.status).toBe(400);
+  });
+
   it("reports not configured without the database", async () => {
     env = {};
     expect((await post("real-one")).status).toBe(503);

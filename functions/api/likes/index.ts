@@ -1,7 +1,13 @@
-// Cloudflare Pages Function — heart ("like") counts for articles.
+// Cloudflare Pages Function — heart ("like") counts for articles and Rookery caws.
 //
-//   GET  /api/likes                 → { ok, counts: { [slug]: number } } for every article
-//   POST /api/likes  { slug }       → adds one heart, returns { ok, count }
+//   GET  /api/likes                 → { ok, counts: { [key]: number } } for every article and caw
+//   POST /api/likes  { slug }       → adds one heart to an article, returns { ok, count }
+//   POST /api/likes  { caw }        → adds one heart to a caw (an approved caw's id, or
+//                                     "kakrat" for Kakrat's own pinned caw)
+//
+// Keys: an article is stored under its slug, a caw under "caw:<id>" (or
+// "caw:kakrat"). The colon can never appear in an article slug, so the two
+// can't collide.
 //
 // Count shown = seed + clicks. `seed` is a one-off starting number set by the
 // editor (roughly visits ÷ 6 at launch, 29 Nov 2026); `clicks` are real clicks.
@@ -35,6 +41,8 @@ type Env = {
 type PagesContext = { request: Request; env: Env };
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const CAW_ID_RE = /^[1-9]\d{0,8}$/;
+export const HOUSE_CAW_KEY = "caw:kakrat";
 export const PER_ARTICLE_MAX = 20;
 export const GLOBAL_MAX = 60;
 
@@ -76,6 +84,16 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** True if the caw is approved (on the wall). Reads the Rookery's own `caws` table. */
+async function cawIsLive(db: D1Like, id: string): Promise<boolean> {
+  try {
+    const row = await db.prepare(`SELECT 1 AS ok FROM caws WHERE id = ? AND status = 'approved'`).bind(Number(id)).first<{ ok: number }>();
+    return !!row;
+  } catch {
+    return false; // no caws table yet, so no caw to like
+  }
+}
+
 async function articleExists(env: Env, origin: string, slug: string): Promise<boolean> {
   if (!env.ASSETS) return true;
   try {
@@ -103,17 +121,26 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
   const db = env.COMMENTS_DB;
   if (!db) return json({ ok: false, error: "Likes are not configured yet." }, 503);
 
-  let payload: { slug?: unknown };
+  let payload: { slug?: unknown; caw?: unknown };
   try {
     payload = await request.json();
   } catch {
     return json({ ok: false, error: "Invalid request." }, 400);
   }
-  const slug = typeof payload.slug === "string" ? payload.slug.trim() : "";
-  if (!slug || slug.length > 200 || !SLUG_RE.test(slug)) return json({ ok: false, error: "Invalid article." }, 400);
 
-  const origin = new URL(request.url).origin;
-  if (!(await articleExists(env, origin, slug))) return json({ ok: false, error: "Invalid article." }, 400);
+  let key: string;
+  if (payload.caw !== undefined) {
+    const caw = String(payload.caw).trim();
+    if (caw === "kakrat") key = HOUSE_CAW_KEY;
+    else if (CAW_ID_RE.test(caw) && (await cawIsLive(db, caw))) key = `caw:${Number(caw)}`;
+    else return json({ ok: false, error: "Invalid caw." }, 400);
+  } else {
+    const slug = typeof payload.slug === "string" ? payload.slug.trim() : "";
+    if (!slug || slug.length > 200 || !SLUG_RE.test(slug)) return json({ ok: false, error: "Invalid article." }, 400);
+    const origin = new URL(request.url).origin;
+    if (!(await articleExists(env, origin, slug))) return json({ ok: false, error: "Invalid article." }, 400);
+    key = slug;
+  }
 
   await ensureLikesTables(db);
 
@@ -125,7 +152,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
       `SELECT COUNT(*) AS total, SUM(CASE WHEN slug = ? THEN 1 ELSE 0 END) AS here
        FROM like_events WHERE ip_hash = ? AND created_at > ?`,
     )
-    .bind(slug, ipHash, since)
+    .bind(key, ipHash, since)
     .first<{ total: number; here: number | null }>();
   const total = Number(recent?.total) || 0;
   const here = Number(recent?.here) || 0;
@@ -136,16 +163,16 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
         `INSERT INTO likes (slug, seed, clicks) VALUES (?, 0, 1)
          ON CONFLICT(slug) DO UPDATE SET clicks = clicks + 1`,
       )
-      .bind(slug)
+      .bind(key)
       .run();
-    await db.prepare(`INSERT INTO like_events (slug, ip_hash) VALUES (?, ?)`).bind(slug, ipHash).run();
+    await db.prepare(`INSERT INTO like_events (slug, ip_hash) VALUES (?, ?)`).bind(key, ipHash).run();
     // Keep the event log small: it only needs the last hour.
     await db.prepare(`DELETE FROM like_events WHERE created_at < ?`).bind(since).run();
   }
 
   const row = await db
     .prepare(`SELECT seed + clicks AS count FROM likes WHERE slug = ?`)
-    .bind(slug)
+    .bind(key)
     .first<{ count: number }>();
   return json({ ok: true, count: Number(row?.count) || 0 }, 200, { "cache-control": "no-store" });
 }

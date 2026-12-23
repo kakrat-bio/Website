@@ -24,7 +24,11 @@ type PagesContext = { request: Request; env: Env; waitUntil?: (promise: Promise<
 const DEFAULT_WEBHOOK_URL =
   "https://script.google.com/macros/s/AKfycbybscPtWujVIva3bs5W5eymVH9Zb9OHlD_GGi-4HnpIbELacgqiph5JSmvQZ00i4XVP/exec";
 
-async function syncSheetStatus(env: Env, id: number, status: string): Promise<void> {
+// The admin pages share one password, so the sheet records the page as who did it.
+const SHEET_BY = "editor at kakrat.com/admin/pitches";
+
+// `action` and `by` go into the row's History cell and the sheet's Log tab (Apps Script statusUpdate_).
+async function syncSheetStatus(env: Env, id: number, status: string, action: string, title: string): Promise<void> {
   if (!env.COMMENTS_WEBHOOK_TOKEN) return;
   try {
     const res = await fetch(env.COMMENTS_WEBHOOK_URL || DEFAULT_WEBHOOK_URL, {
@@ -36,6 +40,9 @@ async function syncSheetStatus(env: Env, id: number, status: string): Promise<vo
         kind: "pitch",
         ids: String(id),
         status,
+        action,
+        by: SHEET_BY,
+        title,
       }).toString(),
       redirect: "manual",
     });
@@ -119,8 +126,13 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
 
   const db = env.COMMENTS_DB!;
   await ensurePitchesTable(db);
-  const sync = async (status: string) => {
-    const done = syncSheetStatus(env, id, status);
+  const { results: found } = await db
+    .prepare(`SELECT name, title FROM pitches WHERE id = ?`)
+    .bind(id)
+    .all<{ name: string; title: string }>();
+  const title = found[0] ? `${found[0].title} (${found[0].name})` : "";
+  const sync = async (status: string, what: string = status) => {
+    const done = syncSheetStatus(env, id, status, what, title);
     if (waitUntil) waitUntil(done);
     else await done;
   };
@@ -129,7 +141,7 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
       .prepare(`UPDATE pitches SET status = ?, reviewed_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`)
       .bind(ACTIONS[action], id)
       .run();
-    await sync(ACTIONS[action]);
+    await sync(ACTIONS[action], action === "reset" ? "moved back to new" : ACTIONS[action]);
     return json({ ok: true });
   }
   if (action === "delete") {
