@@ -25,6 +25,7 @@ export function CommentsAdmin() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
+  const [draft, setDraft] = useState<{ id: number; body: string } | null>(null);
 
   const load = useCallback(
     async (status: Status, key: string) => {
@@ -63,6 +64,26 @@ export function CommentsAdmin() {
       setComments((list) => list.filter((c) => c.id !== id && c.parent_id !== id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function saveEdit(id: number, body: string) {
+    setBusy(id);
+    setError(null);
+    try {
+      const res = await fetch("/api/comments/admin", {
+        method: "POST",
+        headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+        body: JSON.stringify({ id, action: "edit", body }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) throw new Error(data.error || "Could not save the edit.");
+      setComments((list) => list.map((c) => (c.id === id ? { ...c, body: body.trim() } : c)));
+      setDraft(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the edit.");
     } finally {
       setBusy(null);
     }
@@ -142,8 +163,41 @@ export function CommentsAdmin() {
               <span className="font-medium text-ink">{c.name}</span>
               {c.email && <span className="text-ink-muted"> · {c.email}</span>}
             </p>
-            <p className="mt-2 whitespace-pre-line break-words text-sm text-ink">{c.body}</p>
-            <div className="mt-4 flex flex-wrap gap-3">
+            {draft?.id === c.id ? (
+              <div className="mt-2">
+                <label className="block text-xs text-ink-muted" htmlFor={`edit-comment-${c.id}`}>
+                  Edit the wording
+                </label>
+                <textarea
+                  id={`edit-comment-${c.id}`}
+                  value={draft.body}
+                  onChange={(e) => setDraft({ id: c.id, body: e.target.value })}
+                  maxLength={3000}
+                  rows={4}
+                  className="mt-1 w-full rounded-sm border border-line bg-paper px-3 py-2 text-sm text-ink"
+                />
+                <div className="mt-2 flex gap-3">
+                  <button
+                    type="button"
+                    disabled={busy === c.id || !draft.body.trim()}
+                    onClick={() => saveEdit(c.id, draft.body)}
+                    className="rounded-sm bg-ink px-3 py-1.5 text-xs font-medium text-paper disabled:opacity-50"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDraft(null)}
+                    className="rounded-sm border border-line px-3 py-1.5 text-xs text-ink"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 whitespace-pre-line break-words text-sm text-ink">{c.body}</p>
+            )}
+            {draft?.id !== c.id && (<div className="mt-4 flex flex-wrap gap-3">
               {c.status !== "approved" && (
                 <button
                   type="button"
@@ -167,12 +221,20 @@ export function CommentsAdmin() {
               <button
                 type="button"
                 disabled={busy === c.id}
+                onClick={() => setDraft({ id: c.id, body: c.body })}
+                className="rounded-sm border border-line px-3 py-1.5 text-xs text-ink disabled:opacity-50"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                disabled={busy === c.id}
                 onClick={() => act(c.id, "delete")}
                 className="px-3 py-1.5 text-xs text-ink-muted hover:text-accent disabled:opacity-50"
               >
                 Delete
               </button>
-            </div>
+            </div>)}
           </li>
         ))}
       </ul>
