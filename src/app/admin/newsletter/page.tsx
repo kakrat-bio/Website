@@ -25,7 +25,6 @@ export default function NewsletterAdminPage() {
       description: a.description,
       topic: TOPIC_META[a.topic].label,
       author: getAuthorById(a.authors[0])?.name ?? "",
-      minutes: a.readingTimeMinutes,
       image: (a.coverImage && getManifestEntry(a.coverImage)?.fallback) || "",
       imageAlt: a.coverImageAlt ?? "",
     }));

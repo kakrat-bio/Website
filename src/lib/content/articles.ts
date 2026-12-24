@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import readingTime from "reading-time";
+import { readingMinutes } from "@/lib/content/reading-time";
 import { articleFrontmatterSchema, type Article, type Topic } from "@/types/content";
 
 const ARTICLES_DIR = path.join(process.cwd(), "content", "articles");
@@ -54,7 +54,7 @@ export function getAllArticles(): Article[] {
     const article: Article = {
       ...parsed.data,
       content,
-      readingTimeMinutes: Math.max(1, Math.ceil(readingTime(content).minutes)),
+      readingTimeMinutes: readingMinutes(content),
       filePath: path.relative(process.cwd(), filePath),
     };
     return article;
