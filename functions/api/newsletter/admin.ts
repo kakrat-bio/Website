@@ -18,7 +18,7 @@
 
 import {
   BrevoError, DAILY_MAX, REPLY_TO, SENDER, SITE, UNSUBSCRIBE_TAG, adminSecret, brevo, checkEmail, clean, clearCookie,
-  confirmationsLeftToday, ensureTables, getSetting, isAdmin, json, newsletterHtml, safeEqual, sendConfirmation,
+  confirmationsLeftToday, ensureTables, getSetting, isAdmin, json, newsletterHtml, newsletterText, safeEqual, sendConfirmation,
   sessionCookie, setSetting, sha256, storeKey, syncSubscriber, validateIssue, withKey, type D1Like, type Env, type PagesContext,
 } from "./shared";
 import { webhookToken } from "./webhook";
@@ -208,6 +208,7 @@ const test: Action = async (p, env, db) => {
     subject: `[Test] ${issue.subject}`,
     // Brevo fills in the real unsubscribe link only when it goes to the list.
     htmlContent: issue.html.replace(UNSUBSCRIBE_TAG, SITE),
+    textContent: newsletterText(JSON.parse(issue.content)),
     tags: ["newsletter-test"],
   });
   await setSetting(db, "test_to", to.email);

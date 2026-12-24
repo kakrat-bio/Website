@@ -89,9 +89,17 @@ list it sends to, so pressing send can take up to a minute; the site waits until
 everyone is in before the campaign goes. If Brevo doesn't answer clearly, press
 "Check with Brevo" and never resend by hand.
 
-Every issue ends with two small links, "Earlier on Kakrat": the two pieces
-published before the first article ticked, unless others are chosen. Both the
-newsletter and the confirmation email open with the crow, loaded from
+**How it looks.** Like a letter, not a catalogue (the owner's wish, Dec 2026, after
+a test with a picture card landed in Gmail's Promotions tab): "Hello,", the
+opening, each article as a text link with its summary, an optional closing line,
+"The Kakratians", then two small links, "Earlier on Kakrat": the two pieces
+published before the first article ticked, unless others are chosen. The crow is
+the only picture. No buttons and no social links. Gmail chooses the tab for each
+reader, partly from what that reader does, so nobody can promise Primary; never
+hide text or drop the unsubscribe headers to try. Readers who move an issue to
+Primary, or reply, help most.
+
+Both the newsletter and the confirmation email open with the crow, loaded from
 `/brand/kakrat-mark-132.png`; emails already sent keep loading it, so that file
 has to stay. The round picture a mail app shows *beside* the sender is not part
 of the email: each mail app decides it.

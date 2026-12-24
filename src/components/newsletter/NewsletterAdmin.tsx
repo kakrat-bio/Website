@@ -8,7 +8,7 @@ export type ArticleOption = {
 type Issue = {
   id: number; subject: string; preview: string; html: string; tested: boolean; created_at: string;
   sent_to: number; unknown: number; last_sent: string | null; waiting: number;
-  content: { subject: string; preview: string; intro: string; articles: ArticleOption[]; past?: Pick<ArticleOption, "slug" | "title" | "topic" | "minutes">[] };
+  content: { subject: string; preview: string; intro: string; closing?: string; articles: ArticleOption[]; past?: Pick<ArticleOption, "slug" | "title" | "topic" | "minutes">[] };
 };
 type Overview = {
   counts: Record<"pending" | "confirmed" | "unsubscribed" | "bounced" | "complained", number>;
@@ -49,6 +49,7 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
   const [subject, setSubject] = useState("");
   const [preview, setPreview] = useState("");
   const [intro, setIntro] = useState("");
+  const [closing, setClosing] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   // The small "Earlier on Kakrat" links: null means filled in by themselves.
   const [pastChoice, setPastChoice] = useState<string[] | null>(null);
@@ -141,6 +142,7 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
     setSubject(issue?.content.subject ?? "");
     setPreview(issue?.content.preview ?? "");
     setIntro(issue?.content.intro ?? "");
+    setClosing(issue?.content.closing ?? "");
     const slugs = issue?.content.articles.map((a) => a.slug) ?? [];
     setPicked(slugs);
     const saved = issue?.content.past?.map((a) => a.slug);
@@ -153,6 +155,7 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
     current.content.subject !== subject.trim() ||
     current.content.preview !== preview.trim() ||
     current.content.intro !== intro.trim() ||
+    (current.content.closing ?? "") !== closing.trim() ||
     current.content.articles.map((a) => a.slug).join() !== picked.join() ||
     (current.content.past ?? []).map((a) => a.slug).join() !== past.filter(Boolean).join();
   const ready = data.connected && data.webhook;
@@ -210,7 +213,9 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
         <div>
           <label className="font-medium" htmlFor="nl-intro">Opening</label>
           <textarea id="nl-intro" rows={5} className={`${field} mt-1`} value={intro} onChange={(e) => setIntro(e.target.value)} />
-          <p className="mt-1 text-xs text-ink-muted">Leave an empty line between paragraphs.</p>
+          <p className="mt-1 text-xs text-ink-muted">
+            “Hello,” and the sign-off “The Kakratians” are added by themselves. Leave an empty line between paragraphs.
+          </p>
         </div>
         <fieldset>
           <legend className="font-medium">Articles, in the order you tick them</legend>
@@ -233,6 +238,10 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
             ))}
           </ul>
         </fieldset>
+        <div>
+          <label className="font-medium" htmlFor="nl-closing">Closing line, after the articles (optional)</label>
+          <textarea id="nl-closing" rows={2} className={`${field} mt-1`} maxLength={1000} value={closing} onChange={(e) => setClosing(e.target.value)} />
+        </div>
         <fieldset>
           <legend className="font-medium">Past articles, as small links at the bottom</legend>
           <div className="mt-2 space-y-2">
@@ -271,7 +280,7 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
             onClick={async () => {
               const chosen = picked.map((s) => articles.find((a) => a.slug === s) ?? current?.content.articles.find((a) => a.slug === s)).filter(Boolean);
               const earlier = past.map((s) => articles.find((a) => a.slug === s) ?? current?.content.past?.find((a) => a.slug === s)).filter(Boolean);
-              const d = await actAndRefresh("saveIssue", { id: editing ?? undefined, subject, preview, intro, articles: chosen, past: earlier });
+              const d = await actAndRefresh("saveIssue", { id: editing ?? undefined, subject, preview, intro, closing, articles: chosen, past: earlier });
               if (d) {
                 setEditing(Number(d.id));
                 setSubject((s) => s.replace(/\s+/g, " ").trim());

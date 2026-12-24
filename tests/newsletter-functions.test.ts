@@ -7,7 +7,7 @@ import { onRequestPost as confirm } from "../functions/api/newsletter/confirm";
 import { onRequestPost as webhook, webhookToken } from "../functions/api/newsletter/webhook";
 import { onRequestGet as adminGet, onRequestPost as adminPost, readImport } from "../functions/api/newsletter/admin";
 import { earlierArticles } from "../src/components/newsletter/NewsletterAdmin";
-import { SCHEMA, checkEmail, newsletterHtml, validateIssue } from "../functions/api/newsletter/shared";
+import { SCHEMA, checkEmail, newsletterHtml, newsletterText, validateIssue } from "../functions/api/newsletter/shared";
 // node:sqlite (Node 22+) has no types in @types/node 20, so load it untyped.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as any;
@@ -526,6 +526,24 @@ describe("the email itself", () => {
     const none = validateIssue(issue);
     expect(none.ok && newsletterHtml(none.content)).not.toContain("Earlier on Kakrat");
     expect(validateIssue({ ...issue, past: [{ ...old("x"), slug: "https://evil.example" }] }).ok).toBe(false);
+  });
+
+  it("reads like a letter: words in order, the crow as the only picture, and few links", () => {
+    const past = ["one", "two"].map((slug) => ({ slug, title: `Title ${slug}`, topic: "", minutes: 4 }));
+    const v = validateIssue({ ...issue, intro: "First words.\n\nMore words.", closing: "Do write {{ back }}.", past });
+    if (!v.ok) throw new Error(v.error);
+    const html = newsletterHtml(v.content);
+    const order = ["Hello,", "First words.", "More words.", "/articles/the-unread-diary?", "Do write", "The Kakratians", "Earlier on Kakrat", "Unsubscribe"];
+    for (const text of [html, newsletterText(v.content).replace(/$/, "Unsubscribe")]) {
+      const at = order.map((x) => text.indexOf(x));
+      expect(at.every((n, i) => n > (at[i - 1] ?? -1))).toBe(true);
+    }
+    expect(html.match(/<img /g)).toHaveLength(1);
+    expect(html.match(/<a /g)).toHaveLength(4); // the article, two past ones, unsubscribe
+    expect(html).not.toContain("display:none");
+    expect(html.match(/\{\{/g)).toHaveLength(1);
+    // Issues saved before there was a closing line still work.
+    expect(newsletterHtml({ ...v.content, closing: undefined })).toContain("The Kakratians");
   });
 
   it("picks the two pieces before the featured one by itself", () => {
