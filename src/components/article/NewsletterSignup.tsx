@@ -14,9 +14,8 @@ type NewsletterSignupProps = {
  * Newsletter sign-up box. Shown at the end of each article and on the
  * home, about, archive, topic, tag and author pages.
  *
- * The form (SignupForm) posts straight to the newsletter provider
- * (Buttondown's embed endpoint), which handles double opt-in and
- * unsubscribes, and also copies name + email to the subscribers Google Sheet.
+ * The form (SignupForm) posts to our own /api/newsletter, which emails a
+ * confirmation link, and copies name + email to the subscribers Google Sheet.
  *
  * The section carries id="subscribe" so other pages can link to it
  * (e.g. the footer's "Subscribe" link points at /about#subscribe).

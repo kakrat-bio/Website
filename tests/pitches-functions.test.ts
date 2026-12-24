@@ -209,7 +209,7 @@ describe("pitches API", () => {
 
     const rows = calls.map((c) => new URLSearchParams(c.body)).filter((x) => x.get("type") === "pitch");
     expect(rows.map((r) => r.get("newsletter"))).toEqual(["yes", "no", "no"]);
-    // The server only talks to the Apps Script; Buttondown sign-up happens in the browser.
+    // The server only talks to the Apps Script; the newsletter sign-up happens in the browser.
     expect(calls.every((c) => c.url.startsWith("https://script.google.com/"))).toBe(true);
 
     const list = await (await adminGet({ request: admin("GET", "?status=new"), env } as never)).json();

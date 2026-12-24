@@ -35,8 +35,8 @@ There is no other list to keep in step.
 | Node | `npm ci`, `npm run test`, `npm run build`, `npm run optimize-images`. |
 | Rules | `CLAUDE.md` (technical), `content/articles/README.md` (article format), `docs/OPERATIONS.md`, and the Kakrat playbook (brand, voice, checklist, who may do what). |
 
-Not available to agents: the newsletter (Buttondown has no connector; the
-owner sends it), comment approval, and any password.
+Not available to agents: the newsletter (the owner sends it from
+`/admin/newsletter`), comment approval, and any password.
 
 ## 3. Batch day: preparing one article (repeat per article)
 
@@ -112,7 +112,7 @@ Run once each morning, India time. A small model can do this.
     Metricool `plannerUrl` of each scheduled post.
 14. Tell the owner in one line: "Published `<title>`. Social scheduled for
     `<time>`. Newsletter is yours to send." His reminder email with a
-    ready-to-paste draft arrives within the hour.
+    link to `/admin/newsletter` arrives within the hour.
 
 ## 6. Scheduling the social posts in Metricool
 
@@ -202,8 +202,7 @@ Owner: read the preview link below, then add the label `approved`.
 The away rule in the playbook applies. In short: an approved PR is published
 on its date; nothing unapproved is. Because the newsletter is sent by hand,
 subscribers hear about pieces published while he is away only when he is
-back, unless RSS-to-email is switched on in Buttondown (a paid feature; see
-`docs/OPERATIONS.md`).
+back (see "Newsletter" in `docs/OPERATIONS.md`).
 
 ## 10. When things go wrong
 

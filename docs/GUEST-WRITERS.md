@@ -39,7 +39,7 @@ live in the owner's Claude Project notes.
   optional.
   There is a honeypot field and a limit of 3 pitches per hour per address.
 - Below the confirmations is an optional, unticked "Also subscribe me to the
-  Kakrat newsletter" box. Ticking it signs the writer up with Buttondown (they
+  Kakrat newsletter" box. Ticking it signs the writer up for the newsletter (they
   confirm by email) and shows "Ticked the newsletter box: Yes" in
   /admin/pitches. Never add applicants to the newsletter without it.
 - Each new pitch emails kakratkosh@gmail.com through the Apps Script's existing
@@ -296,7 +296,7 @@ change the plan, or stop. (Not yet written down; see open decisions.)
 | Pitches received, and share scoring 4+ | Count emails per week | Pitch log |
 | Readers per guest piece | Page views in the first 14 days vs the owner's own articles | Cloudflare Web Analytics |
 | Where readers came from | Referrals from the writer's links, newsletter, social | Cloudflare Web Analytics |
-| Newsletter sign-ups | New subscribers in the 14 days after each piece | Buttondown, Sign-ups sheet |
+| Newsletter sign-ups | New subscribers in the 14 days after each piece | /admin/newsletter, Sign-ups sheet |
 | Writer shares | Did the writer post it to their own audience? | Writer's accounts |
 | Editing time | Hours per piece | Owner's log |
 
