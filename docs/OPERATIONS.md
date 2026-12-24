@@ -74,7 +74,9 @@ To remove someone who writes in, use "Take someone off the list".
 goes to confirmed readers only and nobody can get the same issue twice. At most
 240 a day (60 are left for confirmations and editors' mail); a longer list goes
 in parts, one press a day. If the last part drew too many bounces or spam
-reports the page warns before sending more. If Brevo doesn't answer clearly, press
+reports the page warns before sending more. Brevo takes some seconds to fill the
+list it sends to, so pressing send can take up to a minute; the site waits until
+everyone is in before the campaign goes. If Brevo doesn't answer clearly, press
 "Check with Brevo" and never resend by hand.
 
 Every issue ends with two small links, "Earlier on Kakrat": the two pieces
