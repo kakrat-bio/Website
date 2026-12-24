@@ -305,6 +305,12 @@ describe("sending", () => {
     expect(brevo.of("POST", /\/contacts\/add$/)[0].body.emails).toEqual(["a@example.org", "b@example.org"]);
     const campaign = brevo.of("POST", /^\/emailCampaigns$/)[0].body;
     expect(campaign.htmlContent).toContain('href="{{ unsubscribe }}"');
+    expect(campaign.sender).toEqual({ name: "Kakrat", email: "hello@news.kakrat.com" });
+    expect(campaign.replyTo).toBe("mail@kakrat.com");
+    // Confirmations and tests too: nothing here may use the main address as sender.
+    for (const c of brevo.of("POST", /^\/smtp\/email$/)) {
+      expect(c.body).toMatchObject({ sender: { email: "hello@news.kakrat.com" }, replyTo: { email: "mail@kakrat.com" } });
+    }
     expect(brevo.of("POST", /sendNow$/)).toHaveLength(1);
     // Never through the transactional API, which Brevo forbids for newsletters.
     expect(brevo.of("POST", /^\/smtp\/email$/).filter((c) => /diary/.test(String(c.body.subject)) && !String(c.body.subject).startsWith("[Test]"))).toHaveLength(0);

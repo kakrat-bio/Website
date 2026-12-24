@@ -32,7 +32,13 @@ export type PagesContext = { request: Request; env: Env; waitUntil?: (promise: P
 
 export const SITE = "https://kakrat.com";
 /** Already authenticated for kakrat.com at Brevo (DKIM + DMARC pass). Replies are forwarded to the editors. */
-export const SENDER = { name: "Kakrat", email: "mail@kakrat.com" };
+/**
+ * Newsletters and confirmations go out from a branch of the domain, so spam
+ * reports count against news.kakrat.com and not against mail@kakrat.com.
+ * It can't receive mail: every message needs REPLY_TO.
+ */
+export const SENDER = { name: "Kakrat", email: "hello@news.kakrat.com" };
+export const REPLY_TO = { name: "Kakrat", email: "mail@kakrat.com" };
 
 // Brevo's free plan allows 300 emails a day for everything: newsletters,
 // confirmations and the editors' own replies from mail@kakrat.com. These two
@@ -312,7 +318,7 @@ export async function sendConfirmation(env: Env, db: D1Like, s: { id: number; em
   try {
     await brevo(env, "POST", "/smtp/email", {
       sender: SENDER,
-      replyTo: SENDER,
+      replyTo: REPLY_TO,
       to: [{ email: s.email }],
       subject: "Confirm your subscription to Kakrat",
       htmlContent: confirmationHtml(link, s.first_name ?? ""),

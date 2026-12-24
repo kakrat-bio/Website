@@ -17,7 +17,7 @@
 //   5. If the last part drew too many bounces or spam reports, the next waits.
 
 import {
-  BrevoError, DAILY_MAX, SENDER, SITE, UNSUBSCRIBE_TAG, adminSecret, brevo, checkEmail, clean, clearCookie,
+  BrevoError, DAILY_MAX, REPLY_TO, SENDER, SITE, UNSUBSCRIBE_TAG, adminSecret, brevo, checkEmail, clean, clearCookie,
   confirmationsLeftToday, ensureTables, getSetting, isAdmin, json, newsletterHtml, safeEqual, sendConfirmation,
   sessionCookie, setSetting, sha256, storeKey, syncSubscriber, validateIssue, withKey, type D1Like, type Env, type PagesContext,
 } from "./shared";
@@ -203,7 +203,7 @@ const test: Action = async (p, env, db) => {
   if (!to.ok) throw new Refused(to.error);
   await brevo(env, "POST", "/smtp/email", {
     sender: SENDER,
-    replyTo: SENDER,
+    replyTo: REPLY_TO,
     to: [{ email: to.email }],
     subject: `[Test] ${issue.subject}`,
     // Brevo fills in the real unsubscribe link only when it goes to the list.
@@ -349,7 +349,7 @@ const send: Action = async (p, env, db) => {
       subject: issue.subject,
       previewText: issue.preview || undefined,
       sender: SENDER,
-      replyTo: SENDER.email,
+      replyTo: REPLY_TO.email,
       htmlContent: issue.html,
       recipients: { listIds: [partList] },
       tag: "newsletter",
