@@ -36,7 +36,7 @@ saleskoshkey@gmail.com is a different (KoshKey) account; don't use it for Kakrat
   `npm run build`, output `out`, production branch `main`.
 - Secrets in Pages → Settings → Variables and secrets (values never in git):
   `GITHUB_TOKEN`, `PUBLISH_SECRET` (publish tool), `COMMENTS_WEBHOOK_TOKEN`
-  (comment alerts, see below), `BREVO_API_KEY` (newsletter, see below). D1 binding `COMMENTS_DB` → `kakrat-comments`.
+  (comment alerts, see below). The Brevo key isn't here (see Newsletter). D1 binding `COMMENTS_DB` → `kakrat-comments`.
 - Cloudflare Web Analytics is on (cookie-free).
 
 ## Newsletter
@@ -83,12 +83,18 @@ confirmed readers only; never import the sheet or a bought list; one From addres
 0.1% (Gmail acts at 0.3%); don't mail people who never confirmed. Gmail's
 Postmaster Tools can show the domain's standing if volume grows.
 
-**Setting it up (once).** 1. In Brevo: Settings → SMTP & API → make an API key.
-2. In Cloudflare Pages → Settings → Variables and secrets, add it as
-`BREVO_API_KEY` (Production). 3. If Brevo blocks unknown IP addresses for API
-keys (Settings → Security → Authorized IPs), switch that off for API keys:
-Cloudflare has no fixed address. 4. Deploy, then press "Connect Brevo" on
-`/admin/newsletter`. 5. Import the readers who confirmed at Buttondown.
+**Setting it up (once).** 1. On `/admin/newsletter`, "Connect Brevo" has a box
+for the key and a link to Brevo's page for making one (gear icon, SMTP & API,
+"API keys & MCP", "Generate API key"). It must be an API key, not an SMTP key.
+2. Press "Connect Brevo". 3. Bring in the readers who confirmed at Buttondown.
+
+**Where the key lives.** In D1, encrypted with a key made from the admin
+password, so neither the database nor a preview can reveal it, and no page shows
+it again. **Changing the admin password means pasting the key again.** A
+`BREVO_API_KEY` secret in Cloudflare Pages, if ever set, wins. Brevo switches a
+key off after 90 days without use. Brevo must not block unknown IP addresses for
+API keys (Settings → Security → Authorized IPs): Cloudflare has no fixed address,
+and Brevo may switch that on by itself.
 
 **Previews share the live D1 database**, so don't submit test sign-ups there.
 Tests (`tests/newsletter-functions.test.ts`) use a stand-in for Brevo.

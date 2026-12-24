@@ -183,6 +183,61 @@ describe("newsletter sign-up", () => {
   });
 });
 
+describe("the key box", () => {
+  const KEY = `xkeysib-${"ab12".repeat(16)}-AbCdEfGh12345678`;
+
+  it("checks the key with Brevo, stores it encrypted and uses it everywhere", async () => {
+    const { env, admin, overview, sqlite, join, press, row, req } = setup();
+    delete (env as Partial<typeof env>).BREVO_API_KEY;
+    await join("early@example.org");
+    expect(await overview()).toMatchObject({ keySet: false, keyEditable: true });
+
+    const saved = await admin("saveKey", { key: ` ${KEY}\n` });
+    expect(saved.ok).toBe(true);
+    const seen = await overview();
+    expect(seen.keySet).toBe(true);
+    // Neither the replies nor anything in the database gives it away.
+    const stored = sqlite.prepare("SELECT value FROM newsletter_settings WHERE key = 'brevo_key'").get().value;
+    for (const text of [JSON.stringify(saved), JSON.stringify(seen), stored]) expect(text).not.toContain("xkeysib");
+    expect(stored).not.toContain(Buffer.from("xkeysib").toString("hex"));
+
+    await admin("connect");
+    expect((await admin("sendWaiting")).sent).toBe(1);
+    await press("early@example.org");
+    expect(row("early@example.org").synced_at).toBeTruthy();
+    // Brevo's notices are checked against the stored key too.
+    const notice = (token: string) =>
+      webhook({ request: req("/api/newsletter/webhook", { event: "unsubscribe", email: "early@example.org" }, { authorization: `Bearer ${token}` }), env });
+    expect((await notice("wrong")).status).toBe(401);
+    expect((await notice(await webhookToken({ BREVO_API_KEY: KEY }))).status).toBe(200);
+    expect(row("early@example.org").status).toBe("unsubscribed");
+  });
+
+  it("refuses the wrong kind of key, and one Brevo doesn't accept", async () => {
+    const { env, admin, overview } = setup();
+    delete (env as Partial<typeof env>).BREVO_API_KEY;
+    expect((await admin("saveKey", { key: "xsmtpsib-abc" })).error).toMatch(/SMTP key/);
+    for (const key of ["", "hello", `${KEY}é`, 5]) expect((await admin("saveKey", { key })).error).toMatch(/doesn't look like/);
+    expect(brevo.calls).toHaveLength(0);
+    brevo.overrides["GET /account"] = () => new Response(JSON.stringify({ message: "Key not found" }), { status: 401 });
+    expect((await admin("saveKey", { key: KEY })).error).toMatch(/refused the key/);
+    expect((await overview()).keySet).toBe(false);
+  });
+
+  it("can't be read without the admin password, and a new key needs connecting again", async () => {
+    const { env, admin, overview, req } = setup();
+    delete (env as Partial<typeof env>).BREVO_API_KEY;
+    await admin("saveKey", { key: KEY });
+    await admin("connect");
+    expect((await overview()).webhook).toBe(true);
+    await admin("saveKey", { key: KEY.replace("ab12", "cd34") });
+    expect((await overview()).webhook).toBe(false);
+    env.PUBLISH_SECRET = "another";
+    const res = await adminGet({ request: req("/api/newsletter/admin", undefined, { authorization: "Bearer another" }), env });
+    expect(await res.json()).toMatchObject({ ok: true, keySet: false });
+  });
+});
+
 describe("leaving", () => {
   it("records who left, bounced or complained, and only believes Brevo", async () => {
     const { confirmed, hook, row } = setup();

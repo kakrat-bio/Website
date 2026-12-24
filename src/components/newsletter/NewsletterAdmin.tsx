@@ -12,7 +12,7 @@ type Issue = {
 };
 type Overview = {
   counts: Record<"pending" | "confirmed" | "unsubscribed" | "bounced" | "complained", number>;
-  unsentConfirmations: number; keySet: boolean; connected: boolean; webhook: boolean;
+  unsentConfirmations: number; keySet: boolean; keyEditable: boolean; connected: boolean; webhook: boolean;
   dailyMax: number; leftToday: number; trouble: string | null; testTo: string; issues: Issue[];
 };
 type Reply = { ok?: boolean; error?: string; message?: string } & Record<string, unknown>;
@@ -163,7 +163,7 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
         )}
       </Card>
 
-      {!ready && (
+      {(!ready || !data.keySet) && (
         <Card title="Connect Brevo">
           {data.keySet ? (
             <>
@@ -173,10 +173,13 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
               </button>
             </>
           ) : (
-            <p>
-              The Brevo key isn&apos;t in Cloudflare yet, so nothing can be emailed. New sign-ups are kept and can be sent
-              their confirmation later.
-            </p>
+            <>
+              <p>
+                Nothing can be emailed until the Brevo key is here. New sign-ups are kept and can be sent their
+                confirmation later.
+              </p>
+              <KeyForm busy={busy} onSave={(key) => actAndRefresh("saveKey", { key })} />
+            </>
           )}
         </Card>
       )}
@@ -379,6 +382,14 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
             </button>
           </div>
         </details>
+        {data.keySet && data.keyEditable && (
+          <details>
+            <summary className="cursor-pointer font-medium">Replace the Brevo key</summary>
+            <div className="mt-3 space-y-3">
+              <KeyForm busy={busy} onSave={(key) => actAndRefresh("saveKey", { key })} />
+            </div>
+          </details>
+        )}
         <div className="flex flex-wrap gap-4 text-accent">
           <button
             type="button"
@@ -416,6 +427,36 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
         </div>
       </Card>
     </div>
+  );
+}
+
+/** The key goes one way: typed here, checked with Brevo, stored encrypted. Nothing ever sends it back. */
+function KeyForm({ busy, onSave }: { busy: string | null; onSave: (key: string) => Promise<Reply | null> }) {
+  const [key, setKey] = useState("");
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setKey("");
+        await onSave(key);
+      }}
+    >
+      <p>
+        <a className="text-accent underline" href="https://app.brevo.com/settings/keys/api" target="_blank" rel="noopener noreferrer">
+          Open Brevo&apos;s API keys page
+        </a>
+        , press “Generate API key”, copy the key and paste it below.
+      </p>
+      <div>
+        <label className="font-medium" htmlFor="nl-key">Brevo API key</label>
+        <input id="nl-key" type="password" autoComplete="off" spellCheck={false} required className={`${field} mt-1`} value={key} onChange={(e) => setKey(e.target.value)} />
+        <p className="mt-1 text-xs text-ink-muted">Stored encrypted, and never shown again.</p>
+      </div>
+      <button type="submit" disabled={busy !== null || !key.trim()} className={primary}>
+        {busy === "saveKey" ? "Checking with Brevo…" : "Save key"}
+      </button>
+    </form>
   );
 }
 

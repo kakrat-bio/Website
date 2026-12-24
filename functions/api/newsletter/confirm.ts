@@ -6,7 +6,7 @@
 // link itself changes nothing, so a mail scanner that merely fetches it can't
 // subscribe anyone. Pressing it twice is fine.
 
-import { clean, ensureTables, json, syncSubscriber, type PagesContext } from "./shared";
+import { clean, ensureTables, json, syncSubscriber, withKey, type PagesContext } from "./shared";
 
 export async function onRequestPost({ request, env, waitUntil }: PagesContext): Promise<Response> {
   if (!env.COMMENTS_DB) return json({ ok: false, error: "This isn't available right now. Please try again later." }, 503);
@@ -37,7 +37,7 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
     )
     .bind(row.id)
     .run();
-  const sync = syncSubscriber(env, db, row.id, row.email);
+  const sync = syncSubscriber(await withKey(env, db), db, row.id, row.email);
   if (waitUntil) waitUntil(sync);
   else await sync;
   return json({ ok: true });

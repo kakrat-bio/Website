@@ -11,7 +11,7 @@
 // post for readers without JavaScript (answered with a redirect).
 
 import {
-  checkEmail, clean, confirmationsLeftToday, ensureTables, json, newToken, sendConfirmation, sha256,
+  checkEmail, clean, confirmationsLeftToday, ensureTables, json, newToken, sendConfirmation, sha256, withKey,
   type PagesContext,
 } from "./shared";
 
@@ -93,9 +93,10 @@ export async function onRequestPost({ request, env, waitUntil }: PagesContext): 
 
   // No key yet, or today's share of emails is used up: the row waits, and
   // /admin/newsletter has a button that sends the waiting confirmations.
-  if (!env.BREVO_API_KEY || (await confirmationsLeftToday(db)) === 0) return done({ ok: true });
+  const keyed = await withKey(env, db);
+  if (!keyed.BREVO_API_KEY || (await confirmationsLeftToday(db)) === 0) return done({ ok: true });
 
-  const send = sendConfirmation(env, db, { ...row, token: row.token });
+  const send = sendConfirmation(keyed, db, { ...row, token: row.token });
   if (waitUntil) waitUntil(send);
   else await send;
   return done({ ok: true });

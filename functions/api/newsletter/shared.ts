@@ -7,7 +7,9 @@
 //     and which adds the one-click unsubscribe header and blocks anyone who left.
 //   - Only the email address is ever sent to Brevo, and only once confirmed.
 //
-// The one secret is BREVO_API_KEY. Without it sign-ups are stored and nothing is
+// The one secret is the Brevo key: pasted once into /admin/newsletter and kept
+// encrypted in D1 (see "the Brevo key" below), or set in Cloudflare as
+// BREVO_API_KEY, which wins. Without it sign-ups are stored and nothing is
 // emailed. Self-contained on purpose, like ../publish.ts: no imports from src/.
 
 export type D1Statement = {
@@ -216,6 +218,43 @@ export async function isAdmin(request: Request, env: Env, now = Date.now()): Pro
   const m = /^(\d+)\.([0-9a-f]{64})$/.exec(cookie ?? "");
   if (!m || Number(m[1]) < now) return false;
   return safeEqual(m[2], await hmac(secret, `newsletter-admin:${m[1]}`));
+}
+
+// ---------------------------------------------------------------- the Brevo key
+
+// Stored with AES-GCM under a key made from the admin password, which lives only
+// in Cloudflare. The database alone can't reveal it, and neither can a preview
+// (those have no admin password). Changing the admin password makes the stored
+// copy unreadable, so the key has to be pasted again. No route ever returns it.
+const KEY_SETTING = "brevo_key";
+const KEY_LABEL = new TextEncoder().encode("kakrat-newsletter:brevo-key:v1");
+
+const unhex = (s: string) => Uint8Array.from(s.match(/../g) ?? [], (h) => parseInt(h, 16));
+
+async function keyCipher(env: Env): Promise<CryptoKey> {
+  const raw = unhex(await hmac(adminSecret(env), "kakrat-newsletter:brevo-key:v1"));
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+
+export async function storeKey(env: Env, db: D1Like, key: string): Promise<void> {
+  if (!adminSecret(env)) throw new Error("No admin password is set.");
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: KEY_LABEL }, await keyCipher(env), new TextEncoder().encode(key));
+  await setSetting(db, KEY_SETTING, `${hex(iv)}.${hex(sealed)}`);
+}
+
+/** The same settings, with the stored Brevo key filled in when Cloudflare doesn't have one. */
+export async function withKey(env: Env, db: D1Like): Promise<Env> {
+  if (env.BREVO_API_KEY || !adminSecret(env)) return env;
+  const m = /^([0-9a-f]{24})\.([0-9a-f]+)$/.exec((await getSetting(db, KEY_SETTING)) ?? "");
+  if (!m) return env;
+  try {
+    const open = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unhex(m[1]), additionalData: KEY_LABEL }, await keyCipher(env), unhex(m[2]));
+    return { ...env, BREVO_API_KEY: new TextDecoder().decode(open) };
+  } catch {
+    console.error(JSON.stringify({ message: "stored Brevo key can't be read; was the admin password changed?" }));
+    return env;
+  }
 }
 
 // ---------------------------------------------------------------- Brevo

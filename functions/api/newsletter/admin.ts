@@ -19,7 +19,7 @@
 import {
   BrevoError, DAILY_MAX, SENDER, SITE, UNSUBSCRIBE_TAG, adminSecret, brevo, checkEmail, clean, clearCookie,
   confirmationsLeftToday, ensureTables, getSetting, isAdmin, json, newsletterHtml, safeEqual, sendConfirmation,
-  sessionCookie, setSetting, sha256, syncSubscriber, validateIssue, type D1Like, type Env, type PagesContext,
+  sessionCookie, setSetting, sha256, storeKey, syncSubscriber, validateIssue, withKey, type D1Like, type Env, type PagesContext,
 } from "./shared";
 import { webhookToken } from "./webhook";
 
@@ -90,7 +90,8 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
     ok: true,
     counts,
     unsentConfirmations: unsent?.n ?? 0,
-    keySet: Boolean(env.BREVO_API_KEY),
+    keySet: Boolean((await withKey(env, db)).BREVO_API_KEY),
+    keyEditable: !env.BREVO_API_KEY,
     connected: Boolean(await getSetting(db, "brevo_list_id")),
     webhook: Boolean(await getSetting(db, "brevo_webhook")),
     dailyMax: dailyMax(env),
@@ -112,6 +113,18 @@ async function loadIssue(db: D1Like, id: unknown): Promise<Issue> {
   if (!issue) throw new Refused("That newsletter no longer exists.");
   return issue;
 }
+
+/** Keeps the Brevo key, once Brevo itself has accepted it. The reply never repeats it. */
+const saveKey: Action = async (p, env, db) => {
+  const key = typeof p.key === "string" ? p.key.trim() : "";
+  if (key.startsWith("xsmtpsib-")) throw new Refused("That's an SMTP key. Brevo's “API keys & MCP” tab makes the right kind.");
+  if (!/^xkeysib-[A-Za-z0-9-]{20,200}$/.test(key)) throw new Refused("That doesn't look like a Brevo API key. It starts with “xkeysib-”.");
+  await brevo({ ...env, BREVO_API_KEY: key }, "GET", "/account");
+  await storeKey(env, db, key);
+  // Brevo's notices are signed with the key, so a new one needs connecting again.
+  await db.prepare(`DELETE FROM newsletter_settings WHERE key = 'brevo_webhook'`).run();
+  return { message: "The key works and is saved. It won't be shown again." };
+};
 
 /** Checks the key, then makes (or finds) the folder, the list and the webhooks. Safe to press again. */
 const connect: Action = async (_p, env, db, request) => {
@@ -498,7 +511,7 @@ const exportList: Action = async (_p, _env, db) => {
   return { csv: [cols.join(","), ...results.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\n") };
 };
 
-const ACTIONS: Record<string, Action> = { connect, saveIssue, deleteIssue, test, send, check, importList, remove, sendWaiting, exportList };
+const ACTIONS: Record<string, Action> = { saveKey, connect, saveIssue, deleteIssue, test, send, check, importList, remove, sendWaiting, exportList };
 
 export async function onRequestPost({ request, env }: PagesContext): Promise<Response> {
   if (!env.COMMENTS_DB || !adminSecret(env)) return json({ ok: false, error: "The newsletter isn't configured yet." }, 503);
@@ -522,13 +535,13 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
   const db = env.COMMENTS_DB;
   await ensureTables(db);
   try {
-    return json({ ok: true, ...(await action(p, env, db, request)) });
+    return json({ ok: true, ...(await action(p, await withKey(env, db), db, request)) });
   } catch (error) {
     if (error instanceof Refused) return json({ ok: false, error: error.message }, 409);
     if (error instanceof BrevoError) {
       const why =
         error.status === 401 || /ip address/i.test(error.message)
-          ? "Brevo refused the key. Check the key in Cloudflare, and that Brevo isn't blocking unknown IP addresses for API keys (Settings, Security, Authorized IPs)."
+          ? "Brevo refused the key. Check that the key is still active there, and that Brevo isn't blocking unknown IP addresses for API keys (Settings, Security, Authorized IPs)."
           : error.status === 402
             ? "Brevo says today's emails are used up. Nothing was sent; try again tomorrow."
             : `Brevo: ${error.message}`;
