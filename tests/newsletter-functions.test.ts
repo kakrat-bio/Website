@@ -403,10 +403,10 @@ describe("the admin page's API", () => {
     expect((await overview()).webhook).toBe(true);
   });
 
-  it("takes a 400 'not found' as no notices yet, and passes on any other reason from Brevo", async () => {
+  it("takes Brevo's 400 for no webhooks as no notices yet, and passes on any other reason from Brevo", async () => {
     const { admin, overview } = setup();
     const refuse = (message: string) => () => new Response(JSON.stringify({ code: "invalid_parameter", message }), { status: 400 });
-    brevo.overrides["GET /webhooks"] = refuse("Webhook record(s) not found");
+    brevo.overrides["GET /webhooks"] = refuse("Webhook record does not exist");
     brevo.overrides["POST /webhooks"] = refuse("Invalid URL");
     const res = await admin("connect");
     expect(res.status).toBe(424); // a 502 would reach the page as Cloudflare's own error, without the reason
