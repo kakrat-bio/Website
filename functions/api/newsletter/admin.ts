@@ -152,7 +152,8 @@ const connect: Action = async (_p, env, db, request) => {
       try {
         existing = (await brevo<{ webhooks?: { id: number; url: string }[] }>(env, "GET", `/webhooks?type=${type}`)).webhooks ?? [];
       } catch (error) {
-        if (!(error instanceof BrevoError) || error.status !== 404) throw error; // 404 = none yet
+        // No webhooks yet is an error to Brevo: a 404, or a 400 that says "not found".
+        if (!(error instanceof BrevoError) || !(error.status === 404 || (error.status === 400 && /not[\s_]?found/i.test(error.message)))) throw error;
       }
       const body = { url, description: "Kakrat newsletter: who left", events: events[type], auth };
       const mine = existing.find((w) => w.url === url);
@@ -545,7 +546,8 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
           : error.status === 402
             ? "Brevo says today's emails are used up. Nothing was sent; try again tomorrow."
             : `Brevo: ${error.message}`;
-      return json({ ok: false, error: why }, 502);
+      // Not a 502: Cloudflare swaps the body of a 502 or 504 for its own error page, and the reason would be lost.
+      return json({ ok: false, error: why }, 424);
     }
     throw error;
   }
