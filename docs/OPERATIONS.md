@@ -94,7 +94,8 @@ a test with a picture card landed in Gmail's Promotions tab): "Hello,", the
 opening, each article as a text link with its summary, an optional closing line,
 "The Kakratians", then two small links, "Earlier on Kakrat": the two pieces
 published before the first article ticked, unless others are chosen. The crow is
-the only picture. No buttons and no social links. Gmail chooses the tab for each
+the only picture. No buttons, no social links and no reading time (the owner's
+wish; the website shows it, counting only the story: `src/lib/content/reading-time.ts`). Gmail chooses the tab for each
 reader, partly from what that reader does, so nobody can promise Primary; never
 hide text or drop the unsubscribe headers to try. Readers who move an issue to
 Primary, or reply, help most.

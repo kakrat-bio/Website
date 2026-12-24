@@ -399,10 +399,10 @@ ${SITE}
 }
 
 export type IssueArticle = {
-  slug: string; title: string; description: string; topic: string; author: string; minutes: number; image: string; imageAlt: string;
+  slug: string; title: string; description: string; topic: string; author: string; image: string; imageAlt: string;
 };
 /** A small reminder at the bottom of an issue: just a title and a line under it. */
-export type PastArticle = Pick<IssueArticle, "slug" | "title" | "topic" | "minutes">;
+export type PastArticle = Pick<IssueArticle, "slug" | "title" | "topic">;
 export type IssueContent = {
   subject: string; preview: string; intro: string; articles: IssueArticle[]; past: PastArticle[];
   /** An optional last paragraph, before the sign-off. Issues saved before Dec 24, 2026 have none. */
@@ -419,7 +419,6 @@ export function validateIssue(raw: Record<string, unknown>): { ok: true; content
   const intro = clean(raw.intro, 4000);
   if (!intro) return { ok: false, error: "Please write a line or two to open the email." };
   const closing = clean(raw.closing, 1000);
-  const minutes = (v: unknown) => Math.max(0, Math.min(120, Math.round(Number(v) || 0)));
   const list = Array.isArray(raw.articles) ? raw.articles.slice(0, 8) : [];
   const articles: IssueArticle[] = [];
   for (const a of list as Record<string, unknown>[]) {
@@ -433,7 +432,6 @@ export function validateIssue(raw: Record<string, unknown>): { ok: true; content
       description: clean(a.description, 600),
       topic: clean(a.topic, 60),
       author: clean(a.author, 100),
-      minutes: minutes(a.minutes),
       image: IMAGE_RE.test(image) && !image.includes("..") ? image : "",
       imageAlt: clean(a.imageAlt, 300),
     });
@@ -444,7 +442,7 @@ export function validateIssue(raw: Record<string, unknown>): { ok: true; content
     const slug = clean(a?.slug, 200);
     const title = clean(a?.title, 300);
     if (!SLUG_RE.test(slug) || !title) return { ok: false, error: "One of the past articles couldn't be read. Reload the page and pick again." };
-    if (past.length < 2 && ![...articles, ...past].some((x) => x.slug === slug)) past.push({ slug, title, topic: clean(a.topic, 60), minutes: minutes(a.minutes) });
+    if (past.length < 2 && ![...articles, ...past].some((x) => x.slug === slug)) past.push({ slug, title, topic: clean(a.topic, 60) });
   }
   return { ok: true, content: { subject, preview, intro, articles, past, closing } };
 }
@@ -454,7 +452,6 @@ export const UNSUBSCRIBE_TAG = "{{ unsubscribe }}";
 
 const issueUrl = (slug: string) => `${SITE}/articles/${slug}?utm_source=kakrat&utm_medium=email&utm_campaign=newsletter`;
 const paragraphs = (text = "") => text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
-const readTime = (minutes: number) => (minutes ? `${minutes} min read` : "");
 const GREETING = "Hello,";
 const SIGN_OFF = "The Kakratians";
 const WHY = "You're getting this because you subscribed at kakrat.com.";
@@ -470,8 +467,7 @@ export function newsletterHtml(c: IssueContent): string {
   const words = (text?: string) => paragraphs(text).map((x) => p(escapeHtml(x).replace(/\n/g, "<br>")));
   const link = (slug: string, title: string) => `<a href="${escapeHtml(issueUrl(slug))}" style="color:${C.accent};">${escapeHtml(title)}</a>`;
   const articles = c.articles.map((a) => {
-    const by = [a.author, readTime(a.minutes)].filter(Boolean).map(escapeHtml).join(", ");
-    return p(`${link(a.slug, a.title)}${by ? ` (${by})` : ""}${a.description ? `<br>${escapeHtml(a.description)}` : ""}`);
+    return p(`${link(a.slug, a.title)}${a.author ? ` (${escapeHtml(a.author)})` : ""}${a.description ? `<br>${escapeHtml(a.description)}` : ""}`);
   });
   const past = c.past.length ? [p(`Earlier on Kakrat:<br>${c.past.map((a) => link(a.slug, a.title)).join("<br>")}`)] : [];
   return `<!DOCTYPE html>
@@ -487,8 +483,7 @@ ${[p(GREETING), ...words(c.intro), ...articles, ...words(c.closing), p(SIGN_OFF)
 /** The same letter as plain text. Brevo writes this part itself for a campaign; a test needs it handed over. */
 export function newsletterText(c: IssueContent): string {
   const articles = c.articles.map((a) => {
-    const by = [a.author, readTime(a.minutes)].filter(Boolean).join(", ");
-    return [`${a.title}${by ? ` (${by})` : ""}`, a.description, issueUrl(a.slug)].filter(Boolean).join("\n");
+    return [`${a.title}${a.author ? ` (${a.author})` : ""}`, a.description, issueUrl(a.slug)].filter(Boolean).join("\n");
   });
   const past = c.past.length ? [["Earlier on Kakrat:", ...c.past.map((a) => `${a.title}\n${issueUrl(a.slug)}`)].join("\n")] : [];
   return [GREETING, ...paragraphs(c.intro), ...articles, ...paragraphs(c.closing), SIGN_OFF, ...past, WHY].join("\n\n") + "\n";

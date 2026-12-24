@@ -74,7 +74,7 @@ function fakeBrevo() {
 
 const article = {
   slug: "the-unread-diary", title: "The Unread Diary", description: "A diary, unread.", topic: "Culture & Ideas",
-  author: "Sneha", minutes: 6, image: "/images/generated/2026/the-unread-diary/cover/fallback.jpg", imageAlt: "A diary",
+  author: "Sneha", image: "/images/generated/2026/the-unread-diary/cover/fallback.jpg", imageAlt: "A diary",
 };
 const issue = { subject: "New on Kakrat: a diary", preview: "One new piece", intro: "Hello,\n\nOne new piece went up.", articles: [article] };
 
@@ -513,7 +513,7 @@ describe("the email itself", () => {
   });
 
   it("shows the crow and up to two past articles, above the unsubscribe line", () => {
-    const old = (slug: string) => ({ slug, title: `Title ${slug}`, topic: "Culture & Ideas", minutes: 4 });
+    const old = (slug: string) => ({ slug, title: `Title ${slug}`, topic: "Culture & Ideas" });
     const v = validateIssue({ ...issue, past: [{ ...old("the-unread-diary") }, old("one"), old("one"), old("two"), old("three")] });
     if (!v.ok) throw new Error(v.error);
     expect(v.content.past.map((a) => a.slug)).toEqual(["one", "two"]); // not the featured one, not twice, not three
@@ -529,7 +529,7 @@ describe("the email itself", () => {
   });
 
   it("reads like a letter: words in order, the crow as the only picture, and few links", () => {
-    const past = ["one", "two"].map((slug) => ({ slug, title: `Title ${slug}`, topic: "", minutes: 4 }));
+    const past = ["one", "two"].map((slug) => ({ slug, title: `Title ${slug}`, topic: "" }));
     const v = validateIssue({ ...issue, intro: "First words.\n\nMore words.", closing: "Do write {{ back }}.", past });
     if (!v.ok) throw new Error(v.error);
     const html = newsletterHtml(v.content);
@@ -541,6 +541,7 @@ describe("the email itself", () => {
     expect(html.match(/<img /g)).toHaveLength(1);
     expect(html.match(/<a /g)).toHaveLength(4); // the article, two past ones, unsubscribe
     expect(html).not.toContain("display:none");
+    expect(html).not.toMatch(/min read/);
     expect(html.match(/\{\{/g)).toHaveLength(1);
     // Issues saved before there was a closing line still work.
     expect(newsletterHtml({ ...v.content, closing: undefined })).toContain("The Kakratians");

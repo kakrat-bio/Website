@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 export type ArticleOption = {
-  slug: string; title: string; description: string; topic: string; author: string; minutes: number; image: string; imageAlt: string;
+  slug: string; title: string; description: string; topic: string; author: string; image: string; imageAlt: string;
 };
 type Issue = {
   id: number; subject: string; preview: string; html: string; tested: boolean; created_at: string;
   sent_to: number; unknown: number; last_sent: string | null; waiting: number;
-  content: { subject: string; preview: string; intro: string; closing?: string; articles: ArticleOption[]; past?: Pick<ArticleOption, "slug" | "title" | "topic" | "minutes">[] };
+  content: { subject: string; preview: string; intro: string; closing?: string; articles: ArticleOption[]; past?: Pick<ArticleOption, "slug" | "title" | "topic">[] };
 };
 type Overview = {
   counts: Record<"pending" | "confirmed" | "unsubscribed" | "bounced" | "complained", number>;
