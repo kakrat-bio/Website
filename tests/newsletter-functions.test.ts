@@ -38,6 +38,7 @@ function fakeBrevo() {
   const calls: Call[] = [];
   const known = new Set<string>();
   const overrides: Record<string, () => Response> = {};
+  const lists = new Map<string, string[]>();
   let nextId = 100;
   const reply = (data: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(data), { status });
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
@@ -57,7 +58,12 @@ function fakeBrevo() {
     if (key === "POST /contacts/import") { for (const c of body.jsonBody) known.add(c.email); return reply({ processId: 1 }, 202); }
     if (key === "POST /contacts/lists/N/contacts/add") {
       const success = body.emails.filter((e: string) => known.has(e));
+      lists.set(path.split("/")[3], [...(lists.get(path.split("/")[3]) ?? []), ...success]);
       return reply({ contacts: { success, failure: body.emails.filter((e: string) => !known.has(e)) } }, 201);
+    }
+    if (key === "GET /contacts/lists/N/contacts") {
+      const people = lists.get(path.split("/")[3]) ?? [];
+      return reply({ contacts: people.map((email) => ({ email })), count: people.length });
     }
     if (key === "POST /emailCampaigns/N/sendNow") return reply(null, 204);
     if (key === "GET /emailCampaigns/N") return reply({ status: "sent", statistics: { globalStats: { delivered: 2, unsubscriptions: 1 } } });
@@ -357,6 +363,46 @@ describe("sending", () => {
     expect(await admin("send", { id, expected: 2 })).toMatchObject({ sent: 1, waiting: 1 });
     expect((await overview()).issues[0].waiting).toBe(1);
     expect(await admin("send", { id, expected: 1 })).toMatchObject({ sent: 1, waiting: 0 });
+  });
+
+  // Pauses run at once here, so only their number counts.
+  const noPauses = () => vi.spyOn(globalThis, "setTimeout").mockImplementation(((f: () => void) => { queueMicrotask(f); return 0; }) as never);
+  const tooEarly = () => new Response(JSON.stringify({ message: "There are no contacts associated with the given recipients info" }), { status: 400 });
+
+  it("waits until Brevo has filled the list, so nobody is left out", async () => {
+    const { admin, confirmed, draft } = setup();
+    await admin("connect");
+    await confirmed("a@example.org", "b@example.org");
+    const id = await draft();
+    noPauses();
+    const counts = [0, 1, 2];
+    brevo.overrides["GET /contacts/lists/N/contacts"] = () => {
+      expect(brevo.of("POST", /^\/emailCampaigns/)).toHaveLength(0);
+      return new Response(JSON.stringify({ count: counts.shift() }));
+    };
+    let refusals = 2;
+    brevo.overrides["POST /emailCampaigns"] = () => (refusals-- > 0 ? tooEarly() : new Response(JSON.stringify({ id: 7 }), { status: 201 }));
+    expect(await admin("send", { id, expected: 2 })).toMatchObject({ ok: true, sent: 2, waiting: 0 });
+    expect(counts).toEqual([]);
+    expect(brevo.of("POST", /^\/emailCampaigns$/)).toHaveLength(3);
+    expect(brevo.of("POST", /sendNow$/)).toHaveLength(1);
+  });
+
+  it("sends nothing and keeps everyone waiting when the list never fills", async () => {
+    const { admin, confirmed, draft, overview } = setup();
+    await admin("connect");
+    await confirmed("a@example.org", "b@example.org");
+    const id = await draft();
+    noPauses();
+    brevo.overrides["GET /contacts/lists/N/contacts"] = () => new Response(JSON.stringify({ count: 1 }));
+    expect((await admin("send", { id, expected: 2 })).error).toMatch(/still filling/);
+    expect(brevo.of("POST", /^\/emailCampaigns/)).toHaveLength(0);
+    expect((await overview()).issues[0]).toMatchObject({ waiting: 2, sent_to: 0, unknown: 0 });
+
+    delete brevo.overrides["GET /contacts/lists/N/contacts"];
+    brevo.overrides["POST /emailCampaigns/N/sendNow"] = tooEarly;
+    expect((await admin("send", { id, expected: 2 })).error).toMatch(/no contacts/);
+    expect((await overview()).issues[0]).toMatchObject({ waiting: 2, sent_to: 0, unknown: 0 });
   });
 
   it("pauses after a part that drew spam reports", async () => {

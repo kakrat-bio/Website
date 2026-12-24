@@ -26,6 +26,8 @@ import { webhookToken } from "./webhook";
 const FOLDER = "Kakrat";
 const LIST = "Kakrat newsletter: confirmed readers";
 const ADD_CHUNK = 150; // addresses per "add to list" call
+const LIST_TRIES = 10; // how often to look whether Brevo has filled a new list
+const LIST_PAUSE_MS = 2000;
 const NOW = `strftime('%Y-%m-%dT%H:%M:%fZ','now')`;
 
 // A part whose request died half-way: treated like one Brevo didn't answer for.
@@ -239,6 +241,34 @@ async function lastPartTrouble(db: D1Like): Promise<string | null> {
   return null;
 }
 
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Brevo says yes to "add these people" before the list really holds them. A
+ * campaign made too early is refused, or could reach only those already in, so
+ * wait until everyone is there.
+ */
+async function waitForList(env: Env, listId: number, expected: number) {
+  for (let i = 0; i < LIST_TRIES; i++) {
+    if (i) await pause(LIST_PAUSE_MS);
+    const r = await brevo<{ count?: number; contacts?: unknown[] }>(env, "GET", `/contacts/lists/${listId}/contacts?limit=500`);
+    if (Math.max(Number(r.count ?? 0), r.contacts?.length ?? 0) >= expected) return;
+  }
+  throw new BrevoError("Brevo is still filling the list for this sending. Try again in a few minutes.", 400);
+}
+
+/** Repeats a campaign call that Brevo refuses because it hasn't noticed the new list's people yet. A refusal sends nothing. */
+async function onceListIsSeen<T>(call: () => Promise<T>): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await call();
+    } catch (error) {
+      if (i >= 5 || !(error instanceof BrevoError) || error.status !== 400 || !/no contacts associated/i.test(error.message)) throw error;
+      await pause(LIST_PAUSE_MS * i);
+    }
+  }
+}
+
 const send: Action = async (p, env, db) => {
   const issue = await loadIssue(db, p.id);
   if (issue.tested_html_hash !== (await sha256(issue.html))) throw new Refused("Send yourself a test of this version first.");
@@ -313,7 +343,8 @@ const send: Action = async (p, env, db) => {
       await db.prepare(`UPDATE newsletter_subscribers SET synced_at = NULL WHERE id IN (SELECT value FROM json_each(?))`).bind(ids).run();
     }
 
-    const { id: campaignId } = await brevo<{ id: number }>(env, "POST", "/emailCampaigns", {
+    await waitForList(env, partList, added.size);
+    const { id: campaignId } = await onceListIsSeen(() => brevo<{ id: number }>(env, "POST", "/emailCampaigns", {
       name: `Kakrat issue ${issue.id}, part ${batchId}`,
       subject: issue.subject,
       previewText: issue.preview || undefined,
@@ -322,11 +353,11 @@ const send: Action = async (p, env, db) => {
       htmlContent: issue.html,
       recipients: { listIds: [partList] },
       tag: "newsletter",
-    });
+    }));
     await db.prepare(`UPDATE newsletter_batches SET campaign_id = ?, recipients = ? WHERE id = ?`).bind(campaignId, added.size, batchId).run();
 
     try {
-      await brevo(env, "POST", `/emailCampaigns/${campaignId}/sendNow`);
+      await onceListIsSeen(() => brevo(env, "POST", `/emailCampaigns/${campaignId}/sendNow`));
     } catch (error) {
       // No clear answer: it may have gone out. Never guess, and never send again blindly.
       if (error instanceof BrevoError && (error.status === 0 || error.status >= 500)) {
