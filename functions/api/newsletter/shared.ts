@@ -31,11 +31,10 @@ export type Env = {
 export type PagesContext = { request: Request; env: Env; waitUntil?: (promise: Promise<unknown>) => void };
 
 export const SITE = "https://kakrat.com";
-/** Already authenticated for kakrat.com at Brevo (DKIM + DMARC pass). Replies are forwarded to the editors. */
 /**
  * Newsletters and confirmations go out from a branch of the domain, so spam
  * reports count against news.kakrat.com and not against mail@kakrat.com.
- * It can't receive mail: every message needs REPLY_TO.
+ * It can't receive mail: every message needs REPLY_TO, which reaches the editors.
  */
 export const SENDER = { name: "Kakrat", email: "hello@news.kakrat.com" };
 export const REPLY_TO = { name: "Kakrat", email: "mail@kakrat.com" };
