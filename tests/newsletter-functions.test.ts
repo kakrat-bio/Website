@@ -304,6 +304,7 @@ describe("sending", () => {
     expect(sent).toMatchObject({ ok: true, sent: 2, waiting: 0 });
     expect(brevo.of("POST", /\/contacts\/add$/)[0].body.emails).toEqual(["a@example.org", "b@example.org"]);
     const campaign = brevo.of("POST", /^\/emailCampaigns$/)[0].body;
+    expect(campaign).not.toHaveProperty("tag"); // refused on Brevo's free plan
     expect(campaign.htmlContent).toContain('href="{{ unsubscribe }}"');
     expect(campaign.sender).toEqual({ name: "Kakrat", email: "hello@news.kakrat.com" });
     expect(campaign.replyTo).toBe("mail@kakrat.com");

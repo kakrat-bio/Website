@@ -353,7 +353,7 @@ const send: Action = async (p, env, db) => {
       replyTo: REPLY_TO.email,
       htmlContent: issue.html,
       recipients: { listIds: [partList] },
-      tag: "newsletter",
+      // No "tag": Brevo's free plan refuses a campaign that has one.
     }));
     await db.prepare(`UPDATE newsletter_batches SET campaign_id = ?, recipients = ? WHERE id = ?`).bind(campaignId, added.size, batchId).run();
 
