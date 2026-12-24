@@ -24,6 +24,7 @@ All of these are **generated**. Never edit them by hand.
 | `src/app/icon.png` (512) | Modern browsers, Android |
 | `src/app/apple-icon.png` (180, from the square master) | iOS home screen |
 | `public/brand/kakrat-mark-64.png` | Mark beside the "Kakrat" wordmark in the header (`src/components/layout/Header.tsx`, shown at 32px) |
+| `public/brand/kakrat-mark-132.png` | Mark beside "Kakrat" at the top of the newsletter and confirmation emails (`functions/api/newsletter/shared.ts`, shown at 44px). Sent emails load it from the site, so never rename or remove it |
 | `public/logo.png` (512) | Organization logo in JSON-LD (`src/lib/seo/json-ld.ts`) |
 | `public/og-default.png`, `public/og-article-fallback.png` (1200×630) | Link previews on WhatsApp, X, LinkedIn: mark on the left, wordmark on the right, on ink with the rust accent bar |
 

@@ -4,6 +4,7 @@
 //     Twitter/X, Facebook, LinkedIn and Slack don't render SVG og:images)
 //   - public/logo.png (512x512, the Organization logo in JSON-LD)
 //   - public/brand/kakrat-mark-64.png (header mark, 32px shown at 2x)
+//   - public/brand/kakrat-mark-132.png (emails, 44px shown at up to 3x)
 //   - public/icons/icon-{192,512}.png and maskable-512.png (web app manifest,
 //     what Android/Chrome use for the installed-app icon and install prompt)
 //   - src/app/icon.png, src/app/apple-icon.png, src/app/favicon.ico (picked up
@@ -79,6 +80,8 @@ async function main() {
   fs.mkdirSync(path.join(PUBLIC, "brand"), { recursive: true });
   await sharp(MARK).resize(64, 64).png({ palette: true, quality: 90 }).toFile(path.join(PUBLIC, "brand", "kakrat-mark-64.png"));
   console.log("Wrote public/brand/kakrat-mark-64.png");
+  await sharp(MARK).resize(132, 132).png({ palette: true, quality: 90 }).toFile(path.join(PUBLIC, "brand", "kakrat-mark-132.png"));
+  console.log("Wrote public/brand/kakrat-mark-132.png");
 
   await sharp(MARK).resize(512, 512).png({ palette: true, quality: 90 }).toFile(path.join(APP, "icon.png"));
   console.log("Wrote src/app/icon.png");

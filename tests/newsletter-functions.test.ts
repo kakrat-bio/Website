@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,6 +6,7 @@ import { onRequestPost as signUp } from "../functions/api/newsletter/index";
 import { onRequestPost as confirm } from "../functions/api/newsletter/confirm";
 import { onRequestPost as webhook, webhookToken } from "../functions/api/newsletter/webhook";
 import { onRequestGet as adminGet, onRequestPost as adminPost, readImport } from "../functions/api/newsletter/admin";
+import { earlierArticles } from "../src/components/newsletter/NewsletterAdmin";
 import { SCHEMA, checkEmail, newsletterHtml, validateIssue } from "../functions/api/newsletter/shared";
 // node:sqlite (Node 22+) has no types in @types/node 20, so load it untyped.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -457,6 +458,30 @@ describe("the email itself", () => {
     expect(html.match(/\{\{/g)).toHaveLength(1);
     expect(html).toContain('<a href="{{ unsubscribe }}"');
     expect(html).toContain("https://kakrat.com/articles/the-unread-diary?utm_source=kakrat&amp;utm_medium=email");
+  });
+
+  it("shows the crow and up to two past articles, above the unsubscribe line", () => {
+    const old = (slug: string) => ({ slug, title: `Title ${slug}`, topic: "Culture & Ideas", minutes: 4 });
+    const v = validateIssue({ ...issue, past: [{ ...old("the-unread-diary") }, old("one"), old("one"), old("two"), old("three")] });
+    if (!v.ok) throw new Error(v.error);
+    expect(v.content.past.map((a) => a.slug)).toEqual(["one", "two"]); // not the featured one, not twice, not three
+    const html = newsletterHtml(v.content);
+    expect(html).toContain('src="https://kakrat.com/brand/kakrat-mark-132.png" alt=""');
+    expect(existsSync("public/brand/kakrat-mark-132.png")).toBe(true);
+    const at = ["The Unread Diary</a>", "Earlier on Kakrat", "/articles/one?", "/articles/two?", "{{ unsubscribe }}"].map((s) => html.indexOf(s));
+    expect(at.every((n, i) => n > (at[i - 1] ?? 0))).toBe(true);
+
+    const none = validateIssue(issue);
+    expect(none.ok && newsletterHtml(none.content)).not.toContain("Earlier on Kakrat");
+    expect(validateIssue({ ...issue, past: [{ ...old("x"), slug: "https://evil.example" }] }).ok).toBe(false);
+  });
+
+  it("picks the two pieces before the featured one by itself", () => {
+    const list = ["d", "c", "b", "a"].map((slug) => ({ ...article, slug }));
+    expect(earlierArticles(list, ["d"])).toEqual(["c", "b"]);
+    expect(earlierArticles(list, ["d", "c"])).toEqual(["b", "a"]);
+    expect(earlierArticles(list, ["b"])).toEqual(["a"]);
+    expect(earlierArticles(list, [])).toEqual([]);
   });
 
   it("refuses links and pictures from anywhere else", () => {
