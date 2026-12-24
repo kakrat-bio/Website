@@ -403,7 +403,11 @@ export type IssueArticle = {
 };
 /** A small reminder at the bottom of an issue: just a title and a line under it. */
 export type PastArticle = Pick<IssueArticle, "slug" | "title" | "topic" | "minutes">;
-export type IssueContent = { subject: string; preview: string; intro: string; articles: IssueArticle[]; past: PastArticle[] };
+export type IssueContent = {
+  subject: string; preview: string; intro: string; articles: IssueArticle[]; past: PastArticle[];
+  /** An optional last paragraph, before the sign-off. Issues saved before Dec 24, 2026 have none. */
+  closing?: string;
+};
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const IMAGE_RE = /^\/images\/[A-Za-z0-9/_.-]+\.(jpg|jpeg|png)$/;
@@ -414,6 +418,7 @@ export function validateIssue(raw: Record<string, unknown>): { ok: true; content
   const preview = clean(raw.preview, 200).replace(/\s+/g, " ").replace(/[{}]/g, "");
   const intro = clean(raw.intro, 4000);
   if (!intro) return { ok: false, error: "Please write a line or two to open the email." };
+  const closing = clean(raw.closing, 1000);
   const minutes = (v: unknown) => Math.max(0, Math.min(120, Math.round(Number(v) || 0)));
   const list = Array.isArray(raw.articles) ? raw.articles.slice(0, 8) : [];
   const articles: IssueArticle[] = [];
@@ -441,47 +446,50 @@ export function validateIssue(raw: Record<string, unknown>): { ok: true; content
     if (!SLUG_RE.test(slug) || !title) return { ok: false, error: "One of the past articles couldn't be read. Reload the page and pick again." };
     if (past.length < 2 && ![...articles, ...past].some((x) => x.slug === slug)) past.push({ slug, title, topic: clean(a.topic, 60), minutes: minutes(a.minutes) });
   }
-  return { ok: true, content: { subject, preview, intro, articles, past } };
+  return { ok: true, content: { subject, preview, intro, articles, past, closing } };
 }
 
 /** The placeholder Brevo swaps for each reader's own unsubscribe link when a campaign is sent. */
 export const UNSUBSCRIBE_TAG = "{{ unsubscribe }}";
 
+const issueUrl = (slug: string) => `${SITE}/articles/${slug}?utm_source=kakrat&utm_medium=email&utm_campaign=newsletter`;
+const paragraphs = (text = "") => text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+const readTime = (minutes: number) => (minutes ? `${minutes} min read` : "");
+const GREETING = "Hello,";
+const SIGN_OFF = "The Kakratians";
+const WHY = "You're getting this because you subscribed at kakrat.com.";
+
+/**
+ * An issue reads like a letter, not a catalogue: words first, each article as a
+ * text link, and the small crow as the only picture. The owner asked for this in
+ * Dec 2026, to keep it out of Gmail's Promotions tab. Keep pictures, buttons and
+ * extra links out of it (docs/OPERATIONS.md, "How it looks").
+ */
 export function newsletterHtml(c: IssueContent): string {
-  const urlOf = (slug: string) => `${SITE}/articles/${slug}?utm_source=kakrat&amp;utm_medium=email&amp;utm_campaign=newsletter`;
-  const intro = c.intro
-    .split(/\n{2,}/)
-    .map((p) => `<p style="margin:0 0 16px;">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
-    .join("\n");
-  const cards = c.articles
-    .map((a) => {
-      const url = urlOf(a.slug);
-      const byline = [a.author, a.minutes ? `${a.minutes} min read` : ""].filter(Boolean).map(escapeHtml).join(" &middot; ");
-      return `<tr><td style="padding:24px 0;border-top:1px solid ${C.line};">
-${a.image ? `<a href="${url}"><img src="${SITE}${a.image}" alt="${escapeHtml(a.imageAlt)}" width="600" style="display:block;width:100%;height:auto;border:0;margin-bottom:16px;"></a>` : ""}
-${a.topic ? `<p style="margin:0 0 6px;font-size:13px;color:${C.accent};">${escapeHtml(a.topic)}</p>` : ""}
-<h2 style="margin:0 0 10px;font-family:${SERIF};font-size:24px;line-height:1.25;font-weight:400;"><a href="${url}" style="color:${C.ink};text-decoration:none;">${escapeHtml(a.title)}</a></h2>
-<p style="margin:0 0 10px;font-size:16px;line-height:1.6;">${escapeHtml(a.description)}</p>
-<p style="margin:0;font-size:14px;color:${C.muted};">${byline ? `${byline} &middot; ` : ""}<a href="${url}" style="color:${C.accent};">Read more</a></p>
-</td></tr>`;
-    })
-    .join("\n");
-  const past = c.past.length
-    ? `\n<tr><td style="padding:22px 0 8px;border-top:1px solid ${C.line};">
-<p style="margin:0 0 12px;font-size:13px;color:${C.muted};">Earlier on Kakrat</p>
-${c.past
-  .map(
-    (a) => `<p style="margin:0 0 14px;font-size:13px;line-height:1.5;color:${C.muted};"><a href="${urlOf(a.slug)}" style="font-family:${SERIF};font-size:17px;color:${C.ink};">${escapeHtml(a.title)}</a><br>${[a.topic, a.minutes ? `${a.minutes} min read` : ""].filter(Boolean).map(escapeHtml).join(" &middot; ")}</p>`,
-  )
-  .join("\n")}
-</td></tr>`
-    : "";
-  return shell(
-    c.subject,
-    c.preview || c.intro.split("\n")[0],
-    `<tr><td style="padding:28px 0 12px;font-size:16px;line-height:1.6;">${intro}</td></tr>\n${cards}${past}`,
-    `Follow Kakrat: <a href="https://www.instagram.com/kakratian" style="color:${C.muted};">Instagram</a>, <a href="https://x.com/kakratian" style="color:${C.muted};">X</a>, <a href="https://www.linkedin.com/company/kakrat" style="color:${C.muted};">LinkedIn</a>.<br>
-Know someone who'd enjoy this? Forward it. They can subscribe at <a href="${SITE}/about#subscribe" style="color:${C.muted};">kakrat.com</a>.<br><br>
-You're getting this because you subscribed at kakrat.com. <a href="${UNSUBSCRIBE_TAG}" style="color:${C.muted};">Unsubscribe</a>.`,
-  );
+  const p = (inner: string) => `<p style="margin:0 0 16px;">${inner}</p>`;
+  const words = (text?: string) => paragraphs(text).map((x) => p(escapeHtml(x).replace(/\n/g, "<br>")));
+  const link = (slug: string, title: string) => `<a href="${escapeHtml(issueUrl(slug))}" style="color:${C.accent};">${escapeHtml(title)}</a>`;
+  const articles = c.articles.map((a) => {
+    const by = [a.author, readTime(a.minutes)].filter(Boolean).map(escapeHtml).join(", ");
+    return p(`${link(a.slug, a.title)}${by ? ` (${by})` : ""}${a.description ? `<br>${escapeHtml(a.description)}` : ""}`);
+  });
+  const past = c.past.length ? [p(`Earlier on Kakrat:<br>${c.past.map((a) => link(a.slug, a.title)).join("<br>")}`)] : [];
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(c.subject)}</title></head>
+<body style="margin:0;padding:0;font-family:${SANS};">
+<div style="max-width:600px;margin:0 auto;padding:20px 16px;font-size:16px;line-height:1.6;">
+<p style="margin:0 0 20px;font-family:${SERIF};font-size:20px;"><img src="${SITE}/brand/kakrat-mark-132.png" alt="" width="32" height="32" style="width:32px;height:32px;border:0;vertical-align:middle;"> Kakrat</p>
+${[p(GREETING), ...words(c.intro), ...articles, ...words(c.closing), p(SIGN_OFF), ...past].join("\n")}
+<p style="margin:28px 0 0;font-size:13px;color:${C.muted};">${WHY} <a href="${UNSUBSCRIBE_TAG}" style="color:${C.muted};">Unsubscribe</a>.</p>
+</div></body></html>`;
+}
+
+/** The same letter as plain text. Brevo writes this part itself for a campaign; a test needs it handed over. */
+export function newsletterText(c: IssueContent): string {
+  const articles = c.articles.map((a) => {
+    const by = [a.author, readTime(a.minutes)].filter(Boolean).join(", ");
+    return [`${a.title}${by ? ` (${by})` : ""}`, a.description, issueUrl(a.slug)].filter(Boolean).join("\n");
+  });
+  const past = c.past.length ? [["Earlier on Kakrat:", ...c.past.map((a) => `${a.title}\n${issueUrl(a.slug)}`)].join("\n")] : [];
+  return [GREETING, ...paragraphs(c.intro), ...articles, ...paragraphs(c.closing), SIGN_OFF, ...past, WHY].join("\n\n") + "\n";
 }
