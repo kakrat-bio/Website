@@ -45,9 +45,19 @@ Our own system since Dec 2026, because Buttondown's free plan stops at 100
 subscribers. **D1 is the list, Brevo is the postman.** Code:
 `functions/api/newsletter`, page `kakrat.com/admin/newsletter`.
 
-**Why Brevo.** Kakrat already had the account, and it already sends
-mail@kakrat.com. Real messages from Nov 2026 pass Gmail's checks (DKIM signed as
-kakrat.com, DMARC pass with policy `quarantine`), so no DNS change was needed.
+**Who it comes from.** Newsletters, tests and confirmations: Kakrat
+<hello@news.kakrat.com>; replies go to mail@kakrat.com, because news.kakrat.com
+can't receive mail. The branch keeps spam reports away from mail@kakrat.com (the
+owner's choice, Dec 2026). In Brevo both the domain news.kakrat.com and the
+sender hello@news.kakrat.com must be listed as verified (Settings → Senders,
+domains, IPs): campaigns from an unlisted sender are refused with "Sender is
+invalid / inactive", though single test emails still go. In Cloudflare DNS it
+needs three records, none of them proxied: TXT `news` (the Brevo code) and the
+CNAMEs `brevo1._domainkey.news` and `brevo2._domainkey.news`. kakrat.com's own
+DMARC record (policy `quarantine`) covers it. Never delete these.
+
+**Why Brevo.** Kakrat already had the account, and it already sends the editors'
+mail from mail@kakrat.com, signed as kakrat.com.
 Newsletters must go out as Brevo *campaigns*; its rules keep the transactional
 API for things like confirmations. Free plan (Dec 2026): 300 emails a day for
 **everything**, including replies from mail@kakrat.com, with a small "Sent with
@@ -88,7 +98,7 @@ of the email: each mail app decides it.
 
 **Staying out of spam.** No setup can promise the inbox. What we keep to:
 confirmed readers only; never import the sheet or a bought list; one From address
-(mail@kakrat.com); a steady rhythm, no sudden jumps in volume; spam reports under
+(hello@news.kakrat.com); a steady rhythm, no sudden jumps in volume; spam reports under
 0.1% (Gmail acts at 0.3%); don't mail people who never confirmed. Gmail's
 Postmaster Tools can show the domain's standing if volume grows.
 
