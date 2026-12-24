@@ -8,7 +8,7 @@ export type ArticleOption = {
 type Issue = {
   id: number; subject: string; preview: string; html: string; tested: boolean; created_at: string;
   sent_to: number; unknown: number; last_sent: string | null; waiting: number;
-  content: { subject: string; preview: string; intro: string; articles: ArticleOption[] };
+  content: { subject: string; preview: string; intro: string; articles: ArticleOption[]; past?: Pick<ArticleOption, "slug" | "title" | "topic" | "minutes">[] };
 };
 type Overview = {
   counts: Record<"pending" | "confirmed" | "unsubscribed" | "bounced" | "complained", number>;
@@ -20,6 +20,13 @@ type Reply = { ok?: boolean; error?: string; message?: string } & Record<string,
 const field = "w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ink";
 const primary = "rounded-sm bg-ink px-4 py-2 text-sm font-medium text-paper disabled:opacity-50";
 const quiet = "rounded-sm border border-line px-4 py-2 text-sm text-ink hover:border-accent disabled:opacity-50";
+
+/** The two pieces published just before the featured one (the list is newest first). */
+export function earlierArticles(articles: ArticleOption[], picked: string[]): string[] {
+  const at = articles.findIndex((a) => a.slug === picked[0]);
+  if (at < 0) return [];
+  return articles.slice(at + 1).map((a) => a.slug).filter((s) => !picked.includes(s)).slice(0, 2);
+}
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -43,6 +50,8 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
   const [preview, setPreview] = useState("");
   const [intro, setIntro] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
+  // The small "Earlier on Kakrat" links: null means filled in by themselves.
+  const [pastChoice, setPastChoice] = useState<string[] | null>(null);
   const [testTo, setTestTo] = useState("");
 
   const [csv, setCsv] = useState("");
@@ -132,15 +141,20 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
     setSubject(issue?.content.subject ?? "");
     setPreview(issue?.content.preview ?? "");
     setIntro(issue?.content.intro ?? "");
-    setPicked(issue?.content.articles.map((a) => a.slug) ?? []);
+    const slugs = issue?.content.articles.map((a) => a.slug) ?? [];
+    setPicked(slugs);
+    const saved = issue?.content.past?.map((a) => a.slug);
+    setPastChoice(saved && saved.join() !== earlierArticles(articles, slugs).join() ? saved : null);
   }
+  const past = (pastChoice ?? earlierArticles(articles, picked)).filter((s) => !picked.includes(s));
   const current = data.issues.find((i) => i.id === editing);
   const dirty =
     !current ||
     current.content.subject !== subject.trim() ||
     current.content.preview !== preview.trim() ||
     current.content.intro !== intro.trim() ||
-    current.content.articles.map((a) => a.slug).join() !== picked.join();
+    current.content.articles.map((a) => a.slug).join() !== picked.join() ||
+    (current.content.past ?? []).map((a) => a.slug).join() !== past.filter(Boolean).join();
   const ready = data.connected && data.webhook;
 
   return (
@@ -219,6 +233,36 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
             ))}
           </ul>
         </fieldset>
+        <fieldset>
+          <legend className="font-medium">Past articles, as small links at the bottom</legend>
+          <div className="mt-2 space-y-2">
+            {[0, 1].map((n) => (
+              <select
+                key={n}
+                aria-label={`Past article ${n + 1}`}
+                className={field}
+                value={past[n] ?? ""}
+                onChange={(e) => setPastChoice([0, 1].map((i) => (i === n ? e.target.value : past[i] ?? "")))}
+              >
+                <option value="">None</option>
+                {articles
+                  .filter((a) => a.slug === past[n] || (!picked.includes(a.slug) && !past.includes(a.slug)))
+                  .map((a) => (
+                    <option key={a.slug} value={a.slug}>{a.title}</option>
+                  ))}
+              </select>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-ink-muted">
+            {pastChoice ? (
+              <button type="button" className="underline" onClick={() => setPastChoice(null)}>
+                Go back to the two before the first article
+              </button>
+            ) : (
+              "Filled in with the two pieces published before the first article you ticked."
+            )}
+          </p>
+        </fieldset>
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
@@ -226,7 +270,8 @@ export function NewsletterAdmin({ articles }: { articles: ArticleOption[] }) {
             disabled={busy !== null || !dirty}
             onClick={async () => {
               const chosen = picked.map((s) => articles.find((a) => a.slug === s) ?? current?.content.articles.find((a) => a.slug === s)).filter(Boolean);
-              const d = await actAndRefresh("saveIssue", { id: editing ?? undefined, subject, preview, intro, articles: chosen });
+              const earlier = past.map((s) => articles.find((a) => a.slug === s) ?? current?.content.past?.find((a) => a.slug === s)).filter(Boolean);
+              const d = await actAndRefresh("saveIssue", { id: editing ?? undefined, subject, preview, intro, articles: chosen, past: earlier });
               if (d) {
                 setEditing(Number(d.id));
                 setSubject((s) => s.replace(/\s+/g, " ").trim());

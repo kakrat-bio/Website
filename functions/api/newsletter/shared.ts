@@ -346,6 +346,9 @@ const C = { paper: "#fbfaf8", ink: "#17181a", muted: "#55585e", line: "#e7e4de",
 const SERIF = "Georgia,'Times New Roman',serif";
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
+// The crow sits in its own cream disc, so it reads on a dark background too, and
+// its alt text is empty because the name is written beside it: with images
+// blocked, the header is simply "Kakrat".
 function shell(title: string, preview: string, body: string, footer: string): string {
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head>
@@ -353,7 +356,11 @@ function shell(title: string, preview: string, body: string, footer: string): st
 <div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(preview)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.paper};"><tr><td align="center" style="padding:28px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
-<tr><td style="padding-bottom:20px;border-bottom:1px solid ${C.line};font-family:${SERIF};font-size:26px;"><a href="${SITE}" style="color:${C.ink};text-decoration:none;">Kakrat</a></td></tr>
+<tr><td style="padding-bottom:20px;border-bottom:1px solid ${C.line};">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td width="44" style="padding-right:12px;"><a href="${SITE}"><img src="${SITE}/brand/kakrat-mark-132.png" alt="" width="44" height="44" style="display:block;width:44px;height:44px;border:0;"></a></td>
+<td style="font-family:${SERIF};font-size:26px;"><a href="${SITE}" style="color:${C.ink};text-decoration:none;">Kakrat</a></td>
+</tr></table></td></tr>
 ${body}
 <tr><td style="padding-top:24px;border-top:1px solid ${C.line};font-size:13px;line-height:1.6;color:${C.muted};">${footer}</td></tr>
 </table></td></tr></table></body></html>`;
@@ -389,7 +396,9 @@ ${SITE}
 export type IssueArticle = {
   slug: string; title: string; description: string; topic: string; author: string; minutes: number; image: string; imageAlt: string;
 };
-export type IssueContent = { subject: string; preview: string; intro: string; articles: IssueArticle[] };
+/** A small reminder at the bottom of an issue: just a title and a line under it. */
+export type PastArticle = Pick<IssueArticle, "slug" | "title" | "topic" | "minutes">;
+export type IssueContent = { subject: string; preview: string; intro: string; articles: IssueArticle[]; past: PastArticle[] };
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const IMAGE_RE = /^\/images\/[A-Za-z0-9/_.-]+\.(jpg|jpeg|png)$/;
@@ -400,6 +409,7 @@ export function validateIssue(raw: Record<string, unknown>): { ok: true; content
   const preview = clean(raw.preview, 200).replace(/\s+/g, " ").replace(/[{}]/g, "");
   const intro = clean(raw.intro, 4000);
   if (!intro) return { ok: false, error: "Please write a line or two to open the email." };
+  const minutes = (v: unknown) => Math.max(0, Math.min(120, Math.round(Number(v) || 0)));
   const list = Array.isArray(raw.articles) ? raw.articles.slice(0, 8) : [];
   const articles: IssueArticle[] = [];
   for (const a of list as Record<string, unknown>[]) {
@@ -413,27 +423,34 @@ export function validateIssue(raw: Record<string, unknown>): { ok: true; content
       description: clean(a.description, 600),
       topic: clean(a.topic, 60),
       author: clean(a.author, 100),
-      minutes: Math.max(0, Math.min(120, Math.round(Number(a.minutes) || 0))),
+      minutes: minutes(a.minutes),
       image: IMAGE_RE.test(image) && !image.includes("..") ? image : "",
       imageAlt: clean(a.imageAlt, 300),
     });
   }
   if (articles.length === 0) return { ok: false, error: "Please pick at least one article." };
-  return { ok: true, content: { subject, preview, intro, articles } };
+  const past: PastArticle[] = [];
+  for (const a of (Array.isArray(raw.past) ? raw.past : []) as Record<string, unknown>[]) {
+    const slug = clean(a?.slug, 200);
+    const title = clean(a?.title, 300);
+    if (!SLUG_RE.test(slug) || !title) return { ok: false, error: "One of the past articles couldn't be read. Reload the page and pick again." };
+    if (past.length < 2 && ![...articles, ...past].some((x) => x.slug === slug)) past.push({ slug, title, topic: clean(a.topic, 60), minutes: minutes(a.minutes) });
+  }
+  return { ok: true, content: { subject, preview, intro, articles, past } };
 }
 
 /** The placeholder Brevo swaps for each reader's own unsubscribe link when a campaign is sent. */
 export const UNSUBSCRIBE_TAG = "{{ unsubscribe }}";
 
 export function newsletterHtml(c: IssueContent): string {
-  const utm = "?utm_source=kakrat&utm_medium=email&utm_campaign=newsletter";
+  const urlOf = (slug: string) => `${SITE}/articles/${slug}?utm_source=kakrat&amp;utm_medium=email&amp;utm_campaign=newsletter`;
   const intro = c.intro
     .split(/\n{2,}/)
     .map((p) => `<p style="margin:0 0 16px;">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
     .join("\n");
   const cards = c.articles
     .map((a) => {
-      const url = `${SITE}/articles/${a.slug}${utm}`.replace(/&/g, "&amp;");
+      const url = urlOf(a.slug);
       const byline = [a.author, a.minutes ? `${a.minutes} min read` : ""].filter(Boolean).map(escapeHtml).join(" &middot; ");
       return `<tr><td style="padding:24px 0;border-top:1px solid ${C.line};">
 ${a.image ? `<a href="${url}"><img src="${SITE}${a.image}" alt="${escapeHtml(a.imageAlt)}" width="600" style="display:block;width:100%;height:auto;border:0;margin-bottom:16px;"></a>` : ""}
@@ -444,10 +461,20 @@ ${a.topic ? `<p style="margin:0 0 6px;font-size:13px;color:${C.accent};">${escap
 </td></tr>`;
     })
     .join("\n");
+  const past = c.past.length
+    ? `\n<tr><td style="padding:22px 0 8px;border-top:1px solid ${C.line};">
+<p style="margin:0 0 12px;font-size:13px;color:${C.muted};">Earlier on Kakrat</p>
+${c.past
+  .map(
+    (a) => `<p style="margin:0 0 14px;font-size:13px;line-height:1.5;color:${C.muted};"><a href="${urlOf(a.slug)}" style="font-family:${SERIF};font-size:17px;color:${C.ink};">${escapeHtml(a.title)}</a><br>${[a.topic, a.minutes ? `${a.minutes} min read` : ""].filter(Boolean).map(escapeHtml).join(" &middot; ")}</p>`,
+  )
+  .join("\n")}
+</td></tr>`
+    : "";
   return shell(
     c.subject,
     c.preview || c.intro.split("\n")[0],
-    `<tr><td style="padding:28px 0 12px;font-size:16px;line-height:1.6;">${intro}</td></tr>\n${cards}`,
+    `<tr><td style="padding:28px 0 12px;font-size:16px;line-height:1.6;">${intro}</td></tr>\n${cards}${past}`,
     `Follow Kakrat: <a href="https://www.instagram.com/kakratian" style="color:${C.muted};">Instagram</a>, <a href="https://x.com/kakratian" style="color:${C.muted};">X</a>, <a href="https://www.linkedin.com/company/kakrat" style="color:${C.muted};">LinkedIn</a>.<br>
 Know someone who'd enjoy this? Forward it. They can subscribe at <a href="${SITE}/about#subscribe" style="color:${C.muted};">kakrat.com</a>.<br><br>
 You're getting this because you subscribed at kakrat.com. <a href="${UNSUBSCRIBE_TAG}" style="color:${C.muted};">Unsubscribe</a>.`,
