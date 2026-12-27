@@ -13,6 +13,14 @@ export const TOPICS = [
 export const topicSchema = z.enum(TOPICS);
 export type Topic = z.infer<typeof topicSchema>;
 
+/** What kind of piece it is. Labels and citing notes: src/lib/content/article-types.ts. */
+export const ARTICLE_TYPES = ["explainer", "essay", "memoir", "story"] as const;
+export const articleTypeSchema = z.enum(ARTICLE_TYPES);
+export type ArticleType = z.infer<typeof articleTypeSchema>;
+
+/** Pieces dated from this day on must carry the writer's interests statement (fiction excepted). */
+export const INTERESTS_REQUIRED_FROM = new Date("2026-12-28T00:00:00Z");
+
 /**
  * Tags are freeform, unlike the curated `topic` taxonomy, so they're
  * normalized to a single lowercase-kebab form — otherwise "Machine
@@ -50,6 +58,9 @@ export const authorSchema = z.object({
   /** Used directly as the /authors/<id> URL segment — kebab-case, like slug/tags, so it's always a safe, clean URL. */
   id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "author id must be kebab-case"),
   name: z.string(),
+  /** Set both to cite the writer as "Family, G."; leave both out for a single name such as Kakratian. */
+  givenName: z.string().optional(),
+  familyName: z.string().optional(),
   title: z.string().optional(), // e.g. "Founder, Kakrat" / "Contributing Writer"
   bio: z.string(),
   /** Square headshot under public/, e.g. "/images/authors/<id>.jpg" (320×320). */
@@ -73,9 +84,15 @@ export const articleFrontmatterSchema = z.object({
   description: z.string().min(1, "description cannot be empty").max(200),
   publishedAt: z.coerce.date(),
   updatedAt: z.coerce.date().optional(),
+  /**
+   * Day the text last changed, for the version line in "Cite this". Use it for
+   * small edits that don't merit an "Updated" date in the byline.
+   */
+  versionDate: z.coerce.date().optional(),
   /** One or more author ids, referencing content/authors/<id>.json */
   authors: z.array(z.string()).min(1),
   topic: topicSchema,
+  articleType: articleTypeSchema,
   tags: z
     .array(tagSchema)
     .default([])
@@ -98,6 +115,10 @@ export const articleFrontmatterSchema = z.object({
   editorialNote: z.string().optional(),
   /** Short note on sourcing philosophy, distinct from a formal reference list. */
   sourceNote: z.string().optional(),
+  /** Who opened the sources and checked them, and when. Only if somebody really did. */
+  sourcesChecked: z.object({ by: z.string().min(1), date: z.coerce.date() }).optional(),
+  /** The writer's own statement of interests, or "None declared." once they have been asked. */
+  interests: z.string().min(1).optional(),
   /**
    * Factual corrections made after publication, shown in a visible
    * "Correction" box at the end of the article. Only appears when added here
@@ -114,6 +135,13 @@ export const articleFrontmatterSchema = z.object({
     )
     .default([]),
 }).superRefine((a, ctx) => {
+  if (a.publishedAt >= INTERESTS_REQUIRED_FROM && a.articleType !== "story" && !a.interests) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["interests"],
+      message: "new pieces need the writer's interests statement (\"None declared.\" if they have none)",
+    });
+  }
   for (const c of a.corrections) {
     if (!a.updatedAt || a.updatedAt.getTime() < c.date.getTime()) {
       ctx.addIssue({

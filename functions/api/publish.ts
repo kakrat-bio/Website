@@ -25,6 +25,8 @@ const TOPICS = [
   "culture-ideas",
 ] as const;
 
+const ARTICLE_TYPES = ["explainer", "essay", "memoir", "story"] as const;
+
 const articleFrontmatterSchema = z.object({
   title: z.string(),
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "slug must be kebab-case"),
@@ -32,6 +34,9 @@ const articleFrontmatterSchema = z.object({
   publishedAt: z.coerce.date(),
   authors: z.array(z.string()).min(1),
   topic: z.enum(TOPICS),
+  articleType: z.enum(ARTICLE_TYPES),
+  interests: z.string().min(1).optional(),
+  sourcesChecked: z.object({ by: z.string().min(1), date: z.iso.date() }).optional(),
   tags: z
     .array(z.string().trim().min(1))
     .default([])
@@ -39,6 +44,9 @@ const articleFrontmatterSchema = z.object({
   coverImage: z.string().optional(),
   coverImageAlt: z.string().min(1).optional(),
   draft: z.boolean().default(false),
+}).refine((a) => a.articleType === "story" || Boolean(a.interests), {
+  path: ["interests"],
+  message: "an interests statement is required (\"None declared.\" if there are none)",
 });
 
 type Env = {
@@ -404,6 +412,10 @@ async function handlePublish(context: PagesContext): Promise<Response> {
   const title = String(form.get("title") ?? "").trim();
   const description = String(form.get("description") ?? "").trim();
   const topic = String(form.get("topic") ?? "").trim();
+  const articleType = String(form.get("articleType") ?? "").trim();
+  const interests = String(form.get("interests") ?? "").trim();
+  const checkedBy = String(form.get("checkedBy") ?? "").trim();
+  const checkedOn = String(form.get("checkedOn") ?? "").trim();
   const authorsRaw = String(form.get("authors") ?? "").trim();
   const tagsRaw = String(form.get("tags") ?? "").trim();
   const body = String(form.get("body") ?? "");
@@ -444,6 +456,9 @@ async function handlePublish(context: PagesContext): Promise<Response> {
     publishedAt: publishedAt || new Date().toISOString().slice(0, 10),
     authors,
     topic,
+    articleType,
+    interests: interests || undefined,
+    sourcesChecked: checkedBy || checkedOn ? { by: checkedBy, date: checkedOn } : undefined,
     tags,
     coverImage: coverUpload?.key,
     coverImageAlt: coverUpload ? coverImageAlt : undefined,
@@ -469,6 +484,15 @@ async function handlePublish(context: PagesContext): Promise<Response> {
     `publishedAt: ${yamlString(String(publishedAt || new Date().toISOString().slice(0, 10)))}`,
     `authors: [${parsed.data.authors.map(yamlString).join(", ")}]`,
     `topic: ${yamlString(parsed.data.topic)}`,
+    `articleType: ${yamlString(parsed.data.articleType)}`,
+    ...(parsed.data.interests ? [`interests: ${yamlString(parsed.data.interests)}`] : []),
+    ...(parsed.data.sourcesChecked
+      ? [
+          "sourcesChecked:",
+          `  by: ${yamlString(parsed.data.sourcesChecked.by)}`,
+          `  date: ${yamlString(parsed.data.sourcesChecked.date)}`,
+        ]
+      : []),
     `tags: [${parsed.data.tags.map(yamlString).join(", ")}]`,
     ...(coverUpload ? [`coverImage: ${yamlString(coverUpload.key)}`] : []),
     ...(coverUpload ? [`coverImageAlt: ${yamlString(coverImageAlt)}`] : []),

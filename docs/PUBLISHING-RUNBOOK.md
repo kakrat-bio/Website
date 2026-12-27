@@ -7,7 +7,7 @@ so that a small model or a new human helper can follow it step by step.
 If a step here is unclear or fails, **stop and tell the owner**. Do not
 improvise.
 
-Last updated: 13 Nov 2026.
+Last updated: 27 Dec 2026.
 
 ## 1. The idea in five lines
 
@@ -48,7 +48,9 @@ Done by the preparing agent or helper, with the owner's drafts.
    permanent once published, so choose it with care.
 3. **Article file.** `content/articles/<year>/<slug>.mdx`, following
    `content/articles/README.md`. Set `draft: false` (drafts do not show in the
-   preview) and `publishedAt` to the planned date.
+   preview) and `publishedAt` to the planned date. Set `articleType`, and
+   `interests` in the writer's own words: ask them, never assume. Add
+   `sourcesChecked` only when someone has opened every source.
 4. **Cover.** Source image in `content/images-src/<year>/<slug>/`, add a
    `SOURCE.md` saying where it came from, run `npm run optimize-images`,
    commit the source and the generated files.
@@ -188,6 +190,7 @@ Checklist (playbook section 4)
 - [ ] One-sentence view stated
 - [ ] Three smiles, first within 150 words
 - [ ] Every reference opened and checked
+- [ ] Article type set; writer asked for their interests
 - [ ] Invented facts labelled in the same sentence
 - [ ] Length, title, description within limits
 - [ ] Cover with alt text and SOURCE.md

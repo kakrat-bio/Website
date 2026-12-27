@@ -55,11 +55,12 @@ export function personJsonLd(author: Author) {
  * `Article`: it's the type Google's news surfaces key on, and it's accurate
  * for a dated, bylined editorial publication. `articleSection`, `keywords`
  * and `inLanguage` help news and AI-answer systems classify the piece.
+ * Fiction is the exception: a short story is a plain `Article`.
  */
 export function articleJsonLd(article: Article, authors: Author[]) {
   return {
     "@context": "https://schema.org",
-    "@type": "NewsArticle",
+    "@type": article.articleType === "story" ? "Article" : "NewsArticle",
     headline: article.title,
     description: article.description,
     image: [shareImageUrl(article.coverImage)],

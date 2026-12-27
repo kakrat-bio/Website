@@ -92,8 +92,8 @@ export default function AboutPage() {
           Anything that makes factual claims ends with a{" "}
           <strong>Sources &amp; notes</strong> block. It lists what the piece
           leans on and, where it matters, marks which parts are checked fact and
-          which are our own commentary. Essays and stories don’t carry one. A
-          meditation on crows doesn’t need a bibliography.
+          which are our own commentary. Some essays carry one too. Stories and memoirs
+          don’t. A meditation on crows doesn’t need a bibliography.
         </p>
         <p>
           If a piece invents a statistic for comic effect, it says so in the same

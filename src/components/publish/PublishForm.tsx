@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { Author } from "@/types/content";
+import { ARTICLE_TYPES, type ArticleType, type Author } from "@/types/content";
+import { ARTICLE_TYPE_META } from "@/lib/content/article-types";
 import type { TopicMeta } from "@/lib/content/topics";
 import { prepareCoverImage } from "@/components/publish/prepare-cover-image";
 
@@ -23,6 +24,10 @@ export function PublishForm({ authors, topics }: { authors: Author[]; topics: To
   const [description, setDescription] = useState("");
   const [publishedAt, setPublishedAt] = useState(() => new Date().toISOString().slice(0, 10));
   const [topic, setTopic] = useState<string>(topics[0]?.slug ?? "");
+  const [articleType, setArticleType] = useState<ArticleType>("essay");
+  const [interests, setInterests] = useState("");
+  const [checkedBy, setCheckedBy] = useState("");
+  const [checkedOn, setCheckedOn] = useState("");
   const [selectedAuthors, setSelectedAuthors] = useState<string[]>(authors[0] ? [authors[0].id] : []);
   const [tags, setTags] = useState("");
   const [body, setBody] = useState("");
@@ -48,6 +53,10 @@ export function PublishForm({ authors, topics }: { authors: Author[]; topics: To
     formData.set("description", description);
     formData.set("publishedAt", publishedAt);
     formData.set("topic", topic);
+    formData.set("articleType", articleType);
+    formData.set("interests", interests);
+    formData.set("checkedBy", checkedBy);
+    formData.set("checkedOn", checkedOn);
     formData.set("authors", selectedAuthors.join(","));
     formData.set("tags", tags);
     formData.set("body", body);
@@ -198,6 +207,64 @@ export function PublishForm({ authors, topics }: { authors: Author[]; topics: To
               </option>
             ))}
           </select>
+        </div>
+      </div>
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <div>
+          <label className="block text-sm font-medium text-ink" htmlFor="articleType">
+            Type
+          </label>
+          <select
+            id="articleType"
+            value={articleType}
+            onChange={(e) => setArticleType(e.target.value as ArticleType)}
+            className="mt-1 w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm"
+          >
+            {ARTICLE_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {ARTICLE_TYPE_META[t].label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-ink" htmlFor="interests">
+            Interests {articleType !== "story" && <span className="text-accent">(required)</span>}
+          </label>
+          <input
+            id="interests"
+            value={interests}
+            onChange={(e) => setInterests(e.target.value)}
+            required={articleType !== "story"}
+            placeholder="The writer's own words, or: None declared."
+            className="mt-1 w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-ink" htmlFor="checkedBy">
+            Sources checked by (only if someone did)
+          </label>
+          <input
+            id="checkedBy"
+            value={checkedBy}
+            onChange={(e) => setCheckedBy(e.target.value)}
+            required={Boolean(checkedOn)}
+            className="mt-1 w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-ink" htmlFor="checkedOn">
+            Checked on
+          </label>
+          <input
+            id="checkedOn"
+            type="date"
+            value={checkedOn}
+            onChange={(e) => setCheckedOn(e.target.value)}
+            required={Boolean(checkedBy)}
+            className="mt-1 w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm"
+          />
         </div>
       </div>
 

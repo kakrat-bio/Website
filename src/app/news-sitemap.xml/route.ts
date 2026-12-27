@@ -22,7 +22,7 @@ const NEWS_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 export function GET() {
   const cutoff = Date.now() - NEWS_WINDOW_MS;
   const recent = getAllArticles().filter(
-    (a) => a.publishedAt.getTime() >= cutoff && !a.canonicalUrl,
+    (a) => a.publishedAt.getTime() >= cutoff && !a.canonicalUrl && a.articleType !== "story",
   );
 
   const urls = recent

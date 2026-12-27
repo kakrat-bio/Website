@@ -13,6 +13,8 @@ function request(mutate?: (form: FormData) => void): Request {
   form.set("slug", "diagnostic-draft");
   form.set("description", "A diagnostic draft used to verify publish errors.");
   form.set("topic", "science-technology");
+  form.set("articleType", "essay");
+  form.set("interests", "None declared.");
   form.set("authors", "kakratian");
   form.set("tags", "diagnostics");
   form.set("body", "A short diagnostic body.");
