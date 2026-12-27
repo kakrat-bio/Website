@@ -8,6 +8,7 @@ const baseFrontmatter = {
   publishedAt: "2026-01-01",
   authors: ["kakratian"],
   topic: "culture-ideas" as const,
+  articleType: "essay" as const,
   coverImage: "/images/covers/science.svg",
   coverImageAlt: "A test cover image",
 };
@@ -19,6 +20,14 @@ describe("articleFrontmatterSchema", () => {
       tags: ["Machine Learning", "machine-learning", "  Startups "],
     });
     expect(parsed.tags).toEqual(["machine-learning", "startups"]);
+  });
+
+  it("needs an article type, and an interests statement on new non-fiction", () => {
+    const ok = (extra: object) => articleFrontmatterSchema.safeParse({ ...baseFrontmatter, ...extra }).success;
+    expect(ok({ articleType: undefined })).toBe(false);
+    expect(ok({ publishedAt: "2027-01-05" })).toBe(false);
+    expect(ok({ publishedAt: "2027-01-05", interests: "None declared." })).toBe(true);
+    expect(ok({ publishedAt: "2027-01-05", articleType: "story" })).toBe(true);
   });
 
   it("rejects an empty coverImageAlt", () => {

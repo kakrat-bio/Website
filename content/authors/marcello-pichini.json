@@ -1,6 +1,8 @@
 {
   "id": "marcello-pichini",
   "name": "Marcello Pichini",
+  "givenName": "Marcello",
+  "familyName": "Pichini",
   "title": "Founder, AI Science Tracker",
   "bio": "Marcello Pichini is a product leader based in Zurich, Switzerland. He founded and maintains AI Science Tracker, an open-source catalogue that links to original studies and explains the evidence behind AI-enabled discoveries.",
   "avatar": "/images/authors/marcello-pichini.jpg",

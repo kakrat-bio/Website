@@ -4,11 +4,14 @@ import { notFound } from "next/navigation";
 import { getAllArticles, getArticleBySlug, getRelatedArticles } from "@/lib/content/articles";
 import { getAuthorById } from "@/lib/content/authors";
 import { TOPIC_META } from "@/lib/content/topics";
+import { ARTICLE_TYPE_META } from "@/lib/content/article-types";
+import { citationMeta } from "@/lib/content/citation";
 import { ArticleContent } from "@/lib/mdx/compile";
 import { AuthorByline } from "@/components/article/AuthorByline";
 import { AuthorBox } from "@/components/article/AuthorBox";
 import { Comments } from "@/components/comments/Comments";
 import { SourcesNotes } from "@/components/article/SourcesNotes";
+import { CiteBox } from "@/components/article/CiteBox";
 import { Corrections } from "@/components/article/Corrections";
 import { RelatedArticles } from "@/components/article/RelatedArticles";
 import { LikeButton } from "@/components/article/LikeButton";
@@ -41,9 +44,9 @@ export async function generateMetadata({
   const { slug } = await params;
   const loaded = loadArticle(slug);
   if (!loaded) return {};
-  const { article } = loaded;
+  const { article, authors } = loaded;
 
-  return buildMetadata({
+  const metadata = buildMetadata({
     title: article.title,
     description: article.description,
     path: `/articles/${article.slug}`,
@@ -55,6 +58,7 @@ export async function generateMetadata({
     // that external URL, used as the canonical link as-is (see buildMetadata).
     canonicalUrl: article.canonicalUrl,
   });
+  return { ...metadata, other: citationMeta(article, authors) };
 }
 
 export default async function ArticlePage({
@@ -83,6 +87,10 @@ export default async function ArticlePage({
 
       <p className="text-xs font-medium uppercase tracking-wide text-accent">
         <a href={`/topics/${topic.slug}`}>{topic.label}</a>
+        <span className="text-ink-muted">
+          <span aria-hidden> · </span>
+          {ARTICLE_TYPE_META[article.articleType].label}
+        </span>
       </p>
       <div className="mt-3 flex items-start justify-between gap-4">
         <h1 className="font-display text-4xl leading-tight text-ink md:text-5xl">{article.title}</h1>
@@ -119,6 +127,8 @@ export default async function ArticlePage({
       <Corrections corrections={article.corrections} />
 
       <AuthorBox authors={authors} />
+
+      <CiteBox article={article} authors={authors} />
 
       {article.tags.length > 0 && (
         <nav aria-label="Tags" className="mt-8 flex flex-wrap gap-2">
