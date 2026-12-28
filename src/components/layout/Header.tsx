@@ -24,8 +24,8 @@ export function Header() {
           />
           Kakrat
         </Link>
-        {/* Desktop: all seven topics, deliberately — not a truncated subset. */}
-        <nav aria-label="Topics" className="hidden md:block">
+        {/* Desktop: every topic, deliberately — not a truncated subset — then The Rookery. */}
+        <nav aria-label="Main" className="hidden md:block">
           <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm">
             {ALL_TOPICS.map((topic) => (
               <li key={topic.slug}>
@@ -37,11 +37,17 @@ export function Header() {
                 </Link>
               </li>
             ))}
+            {/* Not a topic, but readers were missing it in the footer. */}
+            <li className="hidden border-l border-line pl-5 min-[900px]:block">
+              <Link href="/rookery" className="font-medium text-ink transition-colors hover:text-accent">
+                The Rookery
+              </Link>
+            </li>
           </ul>
         </nav>
         <div className="flex items-center gap-3 md:gap-4">
           {/* Wide screens: social links sit inline with the controls. */}
-          <div className="hidden lg:block">
+          <div className="hidden min-[1100px]:block">
             <SocialFollow variant="compact" />
           </div>
           <Link
@@ -57,8 +63,12 @@ export function Header() {
       </div>
       {/* Narrower screens: social links get their own row under the logo, so
           they don't crowd the wordmark, theme toggle and menu. */}
-      <div className="mx-auto max-w-6xl px-6 pb-4 lg:hidden">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 pb-4 min-[1100px]:hidden">
         <SocialFollow variant="compact" />
+        {/* Tablets: no room beside the topics, so it sits on this row. */}
+        <Link href="/rookery" className="text-sm font-medium text-ink hover:text-accent max-md:hidden min-[900px]:hidden">
+          The Rookery
+        </Link>
       </div>
     </header>
   );

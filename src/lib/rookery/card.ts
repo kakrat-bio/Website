@@ -117,21 +117,24 @@ export async function drawCawCard(input: CardInput): Promise<string> {
   ctx.fillText("kakrat.com", CARD_W - PAD, 76);
   ctx.textAlign = "left";
 
-  // The quote: the largest size (48 down to 24 px) whose lines fit the box.
+  // The quote: the largest size (48 down to 20 px) whose lines fit the box.
+  // The gap between paragraphs is half a line, so a caw in short paragraphs fits too.
   const boxTop = 128;
   const boxBottom = 452;
   const width = CARD_W - PAD * 2 - 56;
   let size = 48;
   let lines: string[] = [];
   let lh = 0;
-  for (; size >= 24; size -= 2) {
+  const gap = 0.5;
+  const rows = (ls: string[]) => ls.reduce((n, l) => n + (l ? 1 : gap), 0);
+  for (; size >= 20; size -= 2) {
     ctx.font = `400 ${size}px ${fonts.display}`;
     lh = Math.round(size * 1.32);
     lines = wrap(ctx, input.body, width);
-    if (lines.length * lh <= boxBottom - boxTop) break;
+    if (rows(lines) * lh <= boxBottom - boxTop) break;
   }
-  if (size < 24) {
-    size = 24;
+  if (size < 20) {
+    size = 20;
     ctx.font = `400 ${size}px ${fonts.display}`;
     lh = Math.round(size * 1.32);
     const max = Math.floor((boxBottom - boxTop) / lh);
@@ -141,7 +144,7 @@ export async function drawCawCard(input: CardInput): Promise<string> {
       lines[max - 1] = fitLine(ctx, `${lines[max - 1]} …`, width);
     }
   }
-  const textH = lines.length * lh;
+  const textH = rows(lines) * lh;
   const top = boxTop + Math.max(0, Math.round((boxBottom - boxTop - textH) / 2));
 
   ctx.fillStyle = ACCENT;
@@ -150,7 +153,7 @@ export async function drawCawCard(input: CardInput): Promise<string> {
 
   ctx.fillStyle = INK;
   ctx.font = `400 ${size}px ${fonts.display}`;
-  lines.forEach((line, i) => ctx.fillText(line, PAD + 56, top + Math.round(size * 0.98) + i * lh));
+  lines.forEach((line, i) => ctx.fillText(line, PAD + 56, top + Math.round(size * 0.98 + rows(lines.slice(0, i)) * lh)));
 
   // The writer.
   const r = 42;
