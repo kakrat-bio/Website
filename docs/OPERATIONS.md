@@ -235,7 +235,11 @@ All alerts go to **kakratkosh@gmail.com**.
   `migrations/caws/0001_init.sql`). Photos are stored in the row as small JPEG
   data URLs (under ~100 KB each) and served from our own origin, so the CSP
   `img-src 'self'` still holds.
-- Moderate at `kakrat.com/admin/caws`, same password as `/admin/comments`.
+- Moderate at `kakrat.com/admin/caws`, same password as `/admin/comments`. It is
+  asked for once per browser every 30 days (since 28 Dec 2026): signing in sets a
+  signed cookie that only `/api/caws/admin` receives
+  (`functions/api/caws/session.ts`). "Sign out" is on the page; changing the
+  password signs every browser out.
 - Email alert: each new caw goes to the Apps Script as `type=comment`, so it
   arrives at kakratkosh@gmail.com as "New comment on Kakrat: NEW CAW for The
   Rookery". It is also copied to the **Caws** tab of the "Kakrat subscribers"

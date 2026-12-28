@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { onRequestGet, onRequestPost, validateCaw } from "../functions/api/caws/index";
 import { onRequestGet as adminGet, onRequestPost as adminPost } from "../functions/api/caws/admin";
+import { sessionCookie } from "../functions/api/caws/session";
 import { onRequestGet as photoGet } from "../functions/api/caws/photo";
 import { onRequestGet as cardGet } from "../functions/api/caws/card";
 import { metaFor, shareDescription } from "../functions/rookery/caw";
@@ -268,5 +269,37 @@ describe("Rookery: Google Sheet status history", () => {
       [1, "pending"],
       [2, "approved"],
     ]);
+  });
+});
+
+describe("the 30-day sign-in", () => {
+  const url = "https://kakrat.com/api/caws/admin";
+  const send = (env: unknown, body: unknown, headers: Record<string, string> = {}) =>
+    adminPost({ request: new Request(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) }), env } as never);
+  const open = (env: unknown, cookie: string) => adminGet({ request: new Request(url, { headers: { cookie } }), env } as never);
+
+  it("remembers a browser after the right password, for this page's API only", async () => {
+    const { env } = setup();
+    expect((await send(env, { action: "login", password: "wrong" })).headers.get("set-cookie")).toBeNull();
+    const res = await send(env, { action: "login", password: "s3cret" });
+    const set = res.headers.get("set-cookie")!;
+    expect(set).toMatch(/Path=\/api\/caws\/admin; HttpOnly; Secure; SameSite=Strict/);
+    expect(set).toContain("Max-Age=2592000");
+    expect(set).not.toContain("s3cret");
+    const cookie = set.split(";")[0];
+    expect((await open(env, cookie)).status).toBe(200);
+    expect((await send(env, { id: 1, action: "approve" }, { cookie })).status).not.toBe(401);
+    expect((await send(env, { id: 1, action: "approve" }, { cookie, "content-type": "text/plain" })).status).toBe(415);
+  });
+
+  it("refuses a missing, altered or expired cookie, and one from before a password change", async () => {
+    const { env } = setup();
+    const cookie = (await sessionCookie(env)).split(";")[0];
+    expect((await open(env, "")).status).toBe(401);
+    expect((await open(env, cookie.replace(/=\d+/, "=9999999999999"))).status).toBe(401);
+    const old = (await sessionCookie(env, Date.now() - 31 * 86_400_000)).split(";")[0];
+    expect((await open(env, old)).status).toBe(401);
+    expect((await open({ ...env, PUBLISH_SECRET: "changed" }, cookie)).status).toBe(401);
+    expect((await send(env, { action: "logout" })).headers.get("set-cookie")).toContain("Max-Age=0");
   });
 });
