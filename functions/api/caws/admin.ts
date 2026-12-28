@@ -2,6 +2,7 @@
 //
 //   GET  /api/caws/admin?status=pending|approved|rejected → caws (with photos)
 //   POST /api/caws/admin { id, action: "approve" | "reject" | "reset" | "delete" | "edit" | "card", ... }
+//   POST /api/caws/admin { action: "login", password } or { action: "logout" }
 //   POST /api/caws/admin { action: "sheet" } → copies every caw to the Google Sheet
 //
 // "card" stores the caw's share picture (a 1200x630 JPEG data URL drawn by
@@ -15,11 +16,13 @@
 //
 // "edit" saves changes to name, about, body and profileUrl (and can drop the
 // photo with removePhoto: true) before or after approval. Approving never
-// emails anyone. Same password as /admin/comments: `Authorization: Bearer
-// <secret>`, where the secret is COMMENTS_ADMIN_SECRET if set, otherwise
-// PUBLISH_SECRET.
+// emails anyone. Same password as /admin/comments (COMMENTS_ADMIN_SECRET if
+// set, otherwise PUBLISH_SECRET), asked for once per browser every 30 days
+// (./session.ts); `Authorization: Bearer <password>` also works.
 
 import { cawSheetFields, clean, cleanProfileUrl, ensureCawsTable, json, sendToSheet, wordCount, type D1Like } from "./index";
+import { safeEqual } from "../newsletter/shared";
+import { cawsPassword, clearCookie, isCawsAdmin, sessionCookie } from "./session";
 
 type Env = {
   COMMENTS_DB?: D1Like;
@@ -52,24 +55,14 @@ const CARD_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
 const STATUSES = ["pending", "approved", "rejected"] as const;
 type Status = (typeof STATUSES)[number];
 
-function safeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
-function authorize(request: Request, env: Env): Response | null {
-  const secret = env.COMMENTS_ADMIN_SECRET || env.PUBLISH_SECRET;
-  if (!env.COMMENTS_DB || !secret) return json({ ok: false, error: "The Rookery is not configured yet." }, 503);
-  const header = request.headers.get("authorization") ?? "";
-  const provided = header.startsWith("Bearer ") ? header.slice(7) : "";
-  if (!provided || !safeEqual(provided, secret)) return json({ ok: false, error: "Wrong password." }, 401);
+async function authorize(request: Request, env: Env): Promise<Response | null> {
+  if (!env.COMMENTS_DB || !cawsPassword(env)) return json({ ok: false, error: "The Rookery is not configured yet." }, 503);
+  if (!(await isCawsAdmin(request, env))) return json({ ok: false, error: "Please sign in." }, 401);
   return null;
 }
 
 export async function onRequestGet({ request, env }: PagesContext): Promise<Response> {
-  const denied = authorize(request, env);
+  const denied = await authorize(request, env);
   if (denied) return denied;
   const status = (new URL(request.url).searchParams.get("status") ?? "pending") as Status;
   if (!STATUSES.includes(status)) return json({ ok: false, error: "Invalid status." }, 400);
@@ -88,15 +81,23 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
 }
 
 export async function onRequestPost({ request, env, waitUntil }: PagesContext): Promise<Response> {
-  const denied = authorize(request, env);
-  if (denied) return denied;
-
+  // A cross-site form can't send JSON, which (with SameSite=Strict) keeps the cookie safe to rely on.
+  if (!(request.headers.get("content-type") ?? "").includes("application/json")) return json({ ok: false, error: "Invalid request." }, 415);
   let payload: Record<string, unknown>;
   try {
     payload = (await request.json()) as Record<string, unknown>;
   } catch {
     return json({ ok: false, error: "Invalid request." }, 400);
   }
+  if (payload?.action === "login") {
+    const secret = cawsPassword(env);
+    if (!env.COMMENTS_DB || !secret) return json({ ok: false, error: "The Rookery is not configured yet." }, 503);
+    if (typeof payload.password !== "string" || !safeEqual(payload.password, secret)) return json({ ok: false, error: "Wrong password." }, 401);
+    return json({ ok: true }, 200, { "set-cookie": await sessionCookie(env) });
+  }
+  if (payload?.action === "logout") return json({ ok: true }, 200, { "set-cookie": clearCookie });
+  const denied = await authorize(request, env);
+  if (denied) return denied;
   const id = Number(payload.id);
   const action = String(payload.action ?? "");
   const db = env.COMMENTS_DB!;

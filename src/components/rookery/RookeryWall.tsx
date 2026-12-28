@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { LikeButton } from "@/components/article/LikeButton";
 import { ShareButton } from "@/components/article/ShareButton";
 import { HOUSE_CAW } from "@/lib/rookery/house";
@@ -59,7 +59,7 @@ function Footer({
   image?: string;
 }) {
   return (
-    <div className="mt-auto flex items-center gap-3 pt-5">
+    <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={photo} alt={name} width={44} height={44} loading="lazy" className="h-11 w-11 shrink-0 rounded-full object-cover" />
@@ -68,7 +68,7 @@ function Footer({
           {initials(name)}
         </span>
       )}
-      <div className="min-w-0 flex-1 text-sm">
+      <div className="min-w-0 flex-1 basis-40 text-sm [overflow-wrap:anywhere]">
         <p className="font-medium text-ink">{name}</p>
         <p className="text-ink-muted">
           {about}
@@ -76,13 +76,23 @@ function Footer({
             <>
               {" · "}
               <a href={profileUrl} target="_blank" rel="nofollow ugc noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
-                {linkLabel(profileUrl)}
+                {/* A long address breaks at a dot when it doesn't fit on a phone. */}
+                {linkLabel(profileUrl).split(".").map((part, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && (
+                      <>
+                        <wbr />.
+                      </>
+                    )}
+                    {part}
+                  </Fragment>
+                ))}
               </a>
             </>
           )}
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-1 self-end">
+      <div className="ml-auto flex shrink-0 items-center gap-1 self-end">
         <LikeButton cawId={likeId} size="medium" />
         <ShareButton url={cawShareUrl(shareId)} title={`${name} on The Rookery, Kakrat`} label={`Share ${name}'s caw`} image={image} small />
       </div>
@@ -92,9 +102,9 @@ function Footer({
 
 export function HouseCawItem() {
   return (
-    <li className="flex flex-col rounded-sm border border-line bg-surface p-5">
+    <li className="flex min-w-0 flex-col rounded-sm border border-line bg-surface p-5">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">From Kakrat</p>
-      <p className="mt-2 whitespace-pre-line break-words text-ink">{HOUSE_CAW.body}</p>
+      <p className="mt-2 whitespace-pre-line text-ink [overflow-wrap:anywhere]">{HOUSE_CAW.body}</p>
       <Footer shareId={HOUSE_CAW.id} likeId={HOUSE_CAW.id} name={HOUSE_CAW.name} photo={HOUSE_CAW.photo} about={HOUSE_CAW.about} image={HOUSE_CAW.card} />
     </li>
   );
@@ -103,13 +113,13 @@ export function HouseCawItem() {
 export function CawItem({ caw: c }: { caw: Caw }) {
   const sent = c.created_at ? sentOn(c.created_at) : "";
   return (
-    <li className="flex flex-col rounded-sm border border-line bg-surface p-5">
+    <li className="flex min-w-0 flex-col rounded-sm border border-line bg-surface p-5">
       {sent && (
         <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
           <time dateTime={c.created_at}>{sent}</time>
         </p>
       )}
-      <p className={`${sent ? "mt-2 " : ""}whitespace-pre-line break-words text-ink`}>{c.body}</p>
+      <p className={`${sent ? "mt-2 " : ""}whitespace-pre-line text-ink [overflow-wrap:anywhere]`}>{c.body}</p>
       <Footer
         shareId={c.id}
         likeId={c.id}
@@ -145,7 +155,7 @@ export function RookeryWall() {
   if (failed) return <p className="text-sm text-ink-muted">The Rookery couldn&apos;t be loaded just now. Please try again later.</p>;
   if (!caws) return <p className="text-sm text-ink-muted">Loading the caws…</p>;
   return (
-    <ul className="grid gap-5 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2">
       <HouseCawItem />
       {caws.length === 0 && (
         <li className="flex items-center justify-center rounded-sm border border-dashed border-line px-4 py-6 text-center text-sm text-ink-muted">

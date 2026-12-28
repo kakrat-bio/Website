@@ -1,9 +1,12 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { drawCawCard } from "@/lib/rookery/card";
 
-/** Moderation for The Rookery at /admin/caws. Talks to /api/caws/admin. */
+/**
+ * Moderation for The Rookery at /admin/caws. Talks to /api/caws/admin, which
+ * remembers a signed-in browser for 30 days (functions/api/caws/session.ts).
+ */
 
 type Caw = {
   id: number;
@@ -78,14 +81,14 @@ function CawCard({
         </div>
       ) : (
         <>
-          <p className="mt-3 whitespace-pre-line break-words text-ink">{caw.body}</p>
+          <p className="mt-3 whitespace-pre-line text-ink [overflow-wrap:anywhere]">{caw.body}</p>
           <p className="mt-1 text-right text-xs text-ink-muted">{wordCount(caw.body)} words</p>
           <div className="mt-3 flex items-center gap-3">
             {caw.photo && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={caw.photo} alt="" width={48} height={48} className="h-12 w-12 rounded-full object-cover" />
+              <img src={caw.photo} alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-full object-cover" />
             )}
-            <div>
+            <div className="min-w-0 [overflow-wrap:anywhere]">
               <p className="font-medium text-ink">{caw.name}</p>
               <p className="text-ink-muted">{caw.about}</p>
               {caw.profile_url && (
@@ -142,7 +145,7 @@ function CawCard({
 
 export function CawsAdmin() {
   const [secret, setSecret] = useState("");
-  const [unlocked, setUnlocked] = useState(false);
+  const [unlocked, setUnlocked] = useState<boolean | null>(null);
   const [tab, setTab] = useState<Status>("pending");
   const [caws, setCaws] = useState<Caw[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -151,26 +154,69 @@ export function CawsAdmin() {
   const [syncing, setSyncing] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const load = useCallback(async (status: Status, key: string) => {
+  const load = useCallback(async (status: Status) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/caws/admin?status=${status}`, { headers: { authorization: `Bearer ${key}` }, cache: "no-store" });
+      const res = await fetch(`/api/caws/admin?status=${status}`, { cache: "no-store" });
+      if (res.status === 401) return setUnlocked(false);
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; caws?: Caw[] };
       if (!res.ok || !data.ok) throw new Error(data.error || "Could not load caws.");
       setCaws(data.caws ?? []);
       setUnlocked(true);
     } catch (err) {
+      setUnlocked((u) => u ?? false);
       setError(err instanceof Error ? err.message : "Could not load caws.");
     } finally {
       setLoading(false);
     }
   }, []);
 
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the page if this browser is already signed in
+    void load("pending");
+  }, [load]);
+
+  async function signIn() {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/caws/admin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "login", password: secret }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) throw new Error(data.error || "Could not sign in.");
+      setSecret("");
+      await load(tab);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not sign in.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function signOut() {
+    setError(null);
+    try {
+      const res = await fetch("/api/caws/admin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
+      });
+      if (!res.ok) throw new Error();
+      setCaws([]);
+      setUnlocked(false);
+    } catch {
+      setError("Could not sign out. Please try again.");
+    }
+  }
+
   async function post(id: number, action: string, extra: Record<string, unknown> = {}) {
     const res = await fetch("/api/caws/admin", {
       method: "POST",
-      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ id, action, ...extra }),
     });
     const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
@@ -191,7 +237,7 @@ export function CawsAdmin() {
     try {
       if (action === "redraw") {
         if (caw) await makeCard(caw);
-        await load(tab, secret);
+        await load(tab);
         return;
       }
       await post(id, action, extra);
@@ -206,7 +252,7 @@ export function CawsAdmin() {
             photo: extra.removePhoto === true ? null : caw.photo,
           }).catch(() => setError("Saved, but the share card couldn't be drawn. Use \"make it\" to try again."));
         }
-        await load(tab, secret);
+        await load(tab);
       } else {
         if (action === "approve" && caw) {
           await makeCard(caw).catch(() =>
@@ -230,7 +276,7 @@ export function CawsAdmin() {
     try {
       const res = await fetch("/api/caws/admin", {
         method: "POST",
-        headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "sheet" }),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; count?: number };
@@ -255,15 +301,16 @@ export function CawsAdmin() {
       }
     }
     setBusy(null);
-    await load(tab, secret);
+    await load(tab);
   }
 
+  if (unlocked === null) return <p className="text-sm text-ink-muted">Loading…</p>;
   if (!unlocked) {
     return (
       <form
         onSubmit={(ev) => {
           ev.preventDefault();
-          load(tab, secret);
+          void signIn();
         }}
         className="max-w-sm space-y-4"
       >
@@ -277,6 +324,7 @@ export function CawsAdmin() {
           autoComplete="current-password"
           required
         />
+        <p className="text-xs text-ink-muted">This browser stays signed in for 30 days.</p>
         {error && <p className="text-sm text-accent">{error}</p>}
         <button type="submit" disabled={loading} className="rounded-sm bg-ink px-4 py-2 text-sm font-medium text-paper disabled:opacity-50">
           {loading ? "Checking…" : "Open"}
@@ -294,7 +342,7 @@ export function CawsAdmin() {
             type="button"
             onClick={() => {
               setTab(t);
-              load(t, secret);
+              load(t);
             }}
             className={`rounded-full border px-4 py-1.5 text-sm capitalize ${t === tab ? "border-accent text-ink" : "border-line text-ink-muted hover:text-ink"}`}
           >
@@ -317,6 +365,10 @@ export function CawsAdmin() {
         (Caws tab, with its History, and the Log tab).{" "}
         <button type="button" disabled={syncing} onClick={copyToSheet} className="underline underline-offset-2 hover:text-ink disabled:opacity-50">
           {syncing ? "Copying…" : "Copy all caws to the sheet"}
+        </button>
+        {" · "}
+        <button type="button" onClick={signOut} className="underline underline-offset-2 hover:text-ink">
+          Sign out
         </button>
       </p>
       {note && <p className="mt-2 text-sm text-ink-muted">{note}</p>}
