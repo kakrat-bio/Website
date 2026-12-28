@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { LikeButton } from "@/components/article/LikeButton";
 import { ShareButton } from "@/components/article/ShareButton";
 import { HOUSE_CAW } from "@/lib/rookery/house";
@@ -76,7 +76,17 @@ function Footer({
             <>
               {" · "}
               <a href={profileUrl} target="_blank" rel="nofollow ugc noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
-                {linkLabel(profileUrl)}
+                {/* A long address breaks at a dot when it doesn't fit on a phone. */}
+                {linkLabel(profileUrl).split(".").map((part, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && (
+                      <>
+                        <wbr />.
+                      </>
+                    )}
+                    {part}
+                  </Fragment>
+                ))}
               </a>
             </>
           )}
